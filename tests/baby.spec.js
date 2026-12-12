@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..');
 const PAGE = pathToFileURL(path.join(ROOT, 'index.html')).href;
 const SKINS = ['light', 'tan', 'brown', 'deep'];
 const HAIRS = ['none', 'some', 'full'];
-const CELL = { w: 228, h: 300 };
+const CELL = { w: 239, h: 360 };
 
 async function startDay(page, url = PAGE, waitUntil = 'load') {
   await page.goto(url, { waitUntil });
@@ -21,13 +21,13 @@ async function startDay(page, url = PAGE, waitUntil = 'load') {
 async function shows(page, state) {
   await page.evaluate(s => {
     const F = window.__F12, b = F.S.b;
-    Object.assign(b, { asleep: false, hunger: 5, sleepy: 5, diaper: 0, gas: 0, purple: 0 }, s);
+    Object.assign(b, { asleep: false, hunger: 5, sleepy: 5, diaper: 0, gas: 0, purple: 0, glow: 0 }, s);
     F.render();
   }, state);
   return page.evaluate(() => {
     const el = document.getElementById('bSpr'); if (!el) return null;
     const [x, y] = el.getAttribute('viewBox').split(' ').map(Number);
-    return ['calm', 'smile', 'curious', 'hungry', 'yawn', 'fussy', 'cry', 'sleep'][Math.round(y / 300) * 4 + Math.round(x / 228)];
+    return ['calm', 'smile', 'curious', 'hungry', 'yawn', 'fussy', 'cry', 'sleep'][Math.round(y / 360) * 4 + Math.round(x / 239)];
   });
 }
 

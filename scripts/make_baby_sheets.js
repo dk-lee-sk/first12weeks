@@ -17,7 +17,7 @@ fs.mkdirSync(out, { recursive: true });
 const files = fs.readdirSync(src).filter(f => /^(light|tan|brown|deep)-(none|some|full)\.png$/.test(f));
 if (!files.length) { console.error('no <skin>-<hair>.png files in', src); process.exit(1); }
 
-const OUT_CELL_H = 300; // pixel height of one cell in the finished sheet (about 3x the size it is shown at)
+const OUT_CELL_H = 360; // pixel height of one cell in the finished sheet (about 3x the size it is shown at)
 const PAD = 6;          // source pixels of margin around the union box
 
 // Runs in the page: load a PNG, remove the white background around the baby, return alpha + per-cell boxes.
@@ -37,6 +37,19 @@ async function prepare(dataUrl) {
   while (stack.length) {
     const p = stack.pop(), x = p % W, y = (p - x) / W;
     if (x > 0) push(x - 1, y); if (x < W - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < H - 1) push(x, y + 1);
+  }
+  // white gaps enclosed by an arm or leg are background too. Only big ones: eye whites and teeth are much smaller.
+  const gapMin = 0.0035 * (W * H / 8), seen = new Uint8Array(W * H);
+  for (let p0 = 0; p0 < W * H; p0++) {
+    if (bg[p0] || seen[p0] || !white(p0 * 4)) continue;
+    const comp = [p0]; seen[p0] = 1;
+    for (let i = 0; i < comp.length; i++) {
+      const p = comp[i], x = p % W, y = (p - x) / W;
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1]) {
+        if (q >= 0 && !bg[q] && !seen[q] && white(q * 4)) { seen[q] = 1; comp.push(q); }
+      }
+    }
+    if (comp.length > gapMin) for (const q of comp) bg[q] = 1;
   }
   // shave one pixel of pale fringe, then soften the edge with a 3x3 average
   const solid = new Uint8Array(W * H);

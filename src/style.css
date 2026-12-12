@@ -80,7 +80,7 @@ footer a{color:var(--muted)}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .toggle input{width:20px;height:20px;accent-color:var(--accent)}
 .look{display:flex;gap:14px;align-items:center;padding:4px 0 8px;border-bottom:1px solid var(--line)}
-#lookPrev{width:84px;height:108px;flex:none;background:#f3e7da;border-radius:14px}
+#lookPrev{width:84px;height:124px;flex:none;background:#f3e7da;border-radius:14px}
 .look-opts{flex:1;min-width:0}
 .look-l{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 5px}
 .sws,.hps{display:flex;gap:8px;flex-wrap:wrap}
@@ -156,3 +156,7 @@ details.cardx[open] summary{margin-bottom:4px}
 @keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 .popfx{animation:popfx 1.3s ease-out forwards}
 @keyframes popfx{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+.happy{display:flex;gap:12px;align-items:center;background:var(--accent-soft);border-radius:14px;padding:8px 12px;margin:8px 0 6px}
+.happy svg{width:60px;height:88px;flex:none}
+.happy b{display:block;font-size:15px}
+.happy span{display:block;font-size:13.5px;margin-top:2px;line-height:1.35}

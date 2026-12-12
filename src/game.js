@@ -38,9 +38,9 @@ function cfg(w){
 /* ============ State ============ */
 const rand=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
-const freshStats=()=>({feeds:0,wet:0,dirty:0,sleep:0,right:0,cues:0,tummy:0,baths:0,helps:0,cry:0});
-function freshBaby(){return {hunger:45,sleepy:15,diaper:null,dAge:0,gas:0,sinceFeed:150,hyg:45,asleep:false,sleepLeft:0,awake:0,purple:0,sincePlay:30,over:0,busy:null};}
-function fresh(){return {v:2,g:G.newBaby(),week:1,min:0,speed:1,paused:false,meters:false,b:freshBaby(),p:{energy:85,resting:false,helpsToday:0},helper:0,ws:freshStats(),total:freshStats(),cards:[],flags:{},started:false,dayOver:false,inSummary:false,finished:false};}
+const freshStats=()=>({feeds:0,wet:0,dirty:0,sleep:0,right:0,cues:0,tummy:0,baths:0,helps:0,cry:0,joy:0});
+function freshBaby(){return {hunger:45,sleepy:15,diaper:null,dAge:0,gas:0,sinceFeed:150,hyg:45,asleep:false,sleepLeft:0,awake:0,purple:0,sincePlay:30,over:0,busy:null,glow:0,joyCd:0};}
+function fresh(){return {v:2,g:G.newBaby(),week:1,min:0,speed:1,paused:false,meters:false,b:freshBaby(),p:{energy:85,resting:false,helpsToday:0},helper:0,ws:freshStats(),total:freshStats(),cards:[],flags:{},started:false,dayOver:false,inSummary:false,finished:false,bestToday:null};}
 let S = fresh();
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{const r=localStorage.getItem(SAVE_KEY); if(!r) return null; const o=JSON.parse(r); return o&&o.v===2&&o.g?o:null;}catch(e){return null;}}
@@ -89,6 +89,7 @@ function stepMinute(){
  S.min++;
  if(b.busy==='feed'){b.hunger=0;b.sinceFeed=0;} else b.sinceFeed++;
  b.sincePlay++;
+ if(b.glow>0) b.glow--; if(b.joyCd>0) b.joyCd--; // happy-moment glow, never random
  if(b.asleep){
   b.hunger=clamp(b.hunger+100/c.feedInterval*(night&&S.week>=9?0.6:0.85));
   b.sleepy=clamp(b.sleepy-1.5);
@@ -197,6 +198,25 @@ const EFF={
  },
 };
 
+/* ============ Happy moments: the lovely parts count too ============ */
+// A smile after good care or play. Not random and it never changes a need, so the balance stays as it was.
+// level 1 = a smile after care, 2 = playing together. Returns the line to show, or '' during the short cool-down.
+const JOY={
+ feed:()=>S.week<6?'A sleepy milk-smile. Early smiles are mostly reflex; the real social smile comes around week 6.':'A milk-drunk smile up at you.',
+ change:()=>'Fresh nappy, happy wriggles.',
+ burp:()=>'A big burp, then a little grin.',
+ soothe:()=>'Calm and cosy in your arms.',
+ bath:()=>'Warm water, wide eyes and a happy face.',
+ cuddle:()=>'A lovely cuddle, and a sleepy smile just for you.',
+ play:()=>S.week>=10?'Cooing back and forth, with a big smile.':S.week>=6?'Giggles and a real smile, face to face.':'Wide eyes on your face. They know you.',
+};
+function joy(kind,level){
+ const b=S.b; if(b.asleep||b.joyCd>0) return '';
+ const txt=JOY[kind](); b.joyLv=level; b.glow=level>1?14:9; b.joyCd=6;
+ S.ws.joy=(S.ws.joy||0)+1;
+ if(!S.bestToday||level>=S.bestToday.lv) S.bestToday={lv:level,txt};
+ return txt;
+}
 function act(k){
  if(!S.started||S.paused||modalOpen||S.dayOver) return;
  if(S.helper>0){toast('Your helper is on shift. Enjoy the break.','info'); return;}
@@ -212,11 +232,16 @@ function act(k){
   const matched=MAP[t.k]===k||L.some(n=>MAP[n.k]===k&&n.v>=55);
   if(matched){S.ws.right++; judge='right';} else judge='wrong';
  }
- const msg=r.msg+(judge==='wrong'?'<br>'+LESSON[t.k]:'');
+ let happy='';
+ if(judge==='right'&&k!=='sleep') happy=joy(k,1);
+ else if(k==='soothe'&&!t&&r.counts===false) happy=joy('cuddle',1);
+ else if(k==='play'&&S.b.sincePlay===0) happy=joy('play',2);
+ const msg=r.msg+(judge==='wrong'?'<br>'+LESSON[t.k]:'')+(happy?'<br>💛 '+happy:'');
  toast(msg,judge==='right'?'ok':judge==='wrong'?'learn':'info',true);
- popFx(FX[k]); AU.action(k);
+ popFx(FX[k]); if(happy) popFx('💛',-24,false); AU.action(k);
  S.p.energy=clamp(S.p.energy-(isNight()?2:0.5)*cfg(S.week).strain);
  if(r.dur) advance(r.dur,k);
+ if(happy&&!S.b.asleep){S.b.glow=S.b.joyLv>1?14:9; S.b.joyCd=6;} // the smile starts when the care is done
  render(); save();
 }
 function doRest(){
@@ -322,7 +347,7 @@ const LOOKS={
  skin:[['light','Light','#f4cdb6'],['tan','Golden','#e2a574'],['brown','Brown','#a8683f'],['deep','Deep','#6b3d26']],
  hair:[['none','Hardly any'],['some','A little'],['full','Lots']],
 };
-const BABY={w:228,h:300,cols:4,dw:76,dh:100}; // one sprite cell in pixels, and the size it is drawn in the scene
+const BABY={w:239,h:360,cols:4,dw:73,dh:110}; // one sprite cell in pixels, and the size it is drawn in the scene
 const EXPR={calm:0,smile:1,curious:2,hungry:3,yawn:4,fussy:5,cry:6,sleep:7};
 const LOOK_KEY='first12weeks.look';
 const SKIN_HEX={light:'#f6d3bd',tan:'#e3a877',brown:'#b0714a',deep:'#7a4630'};
@@ -348,6 +373,22 @@ function setLook(l){
  try{localStorage.setItem(LOOK_KEY,JSON.stringify(look));}catch(e){}
  const host=$('baby'); if(host){host.dataset.mode=''; host.dataset.ex='';}
  render();
+}
+// Where the baby is: lying on the rug when awake, in the crib when asleep. The sprite's origin is the bottom centre
+// of the picture (the feet). When the place changes, the baby glides over in a gentle arc and turns to lie down.
+const POS={rug:{x:174,y:224,r:0,s:.8},crib:{x:331,y:153,r:-90,s:.55}};
+let lastPos=null, posAnim=null;
+function moveBaby(asleep){
+ const to=asleep?POS.crib:POS.rug, el=$('babyPos');
+ const attr=p=>'translate('+p.x+' '+p.y+') rotate('+p.r+') scale('+p.s+')';
+ const css=p=>'translate('+p.x+'px,'+p.y+'px) rotate('+p.r+'deg) scale('+p.s+')';
+ el.setAttribute('transform',attr(to));
+ if(lastPos&&lastPos!==to&&el.animate&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+  if(posAnim) posAnim.cancel();
+  const mid={x:(lastPos.x+to.x)/2,y:Math.min(lastPos.y,to.y)-28,r:(lastPos.r+to.r)/2,s:(lastPos.s+to.s)/2};
+  posAnim=el.animate([{transform:css(lastPos)},{transform:css(mid),offset:.5},{transform:css(to)}],{duration:1600,easing:'ease-in-out'});
+ }
+ lastPos=to;
 }
 // the picture of one expression, cut from the look's sheet
 function babySprite(n,key){
@@ -416,7 +457,7 @@ function paintBaby(ex){
 function lookPicker(){
  const sw=LOOKS.skin.map(s=>'<button type="button" class="sw" data-skin="'+s[0]+'" aria-label="'+s[1]+' skin tone" style="background:'+s[2]+'"></button>').join('');
  const hp=LOOKS.hair.map(h=>'<button type="button" class="hp" data-hair="'+h[0]+'">'+h[1]+'</button>').join('');
- return '<h3>Your baby</h3><div class="look"><svg id="lookPrev" viewBox="-42 -104 84 108" aria-hidden="true"></svg>'+
+ return '<h3>Your baby</h3><div class="look"><svg id="lookPrev" viewBox="-40 -114 80 118" aria-hidden="true"></svg>'+
   '<div class="look-opts"><div class="look-l">Skin tone</div><div class="sws" role="group" aria-label="Skin tone">'+sw+'</div>'+
   '<div class="look-l">Hair</div><div class="hps" role="group" aria-label="Amount of hair">'+hp+'</div></div></div>';
 }
@@ -450,12 +491,12 @@ function render(){
  $('night').setAttribute('opacity',(0.2*mix[2]).toFixed(3)); // tones the baby down in the dark
  let mood;
  if(b.asleep) mood='sleep';
+ else if(b.glow>0&&(!t||t.v<60)) mood='smile'; // a happy moment outshines a mild early cue
  else if(!t) mood=(S.flags.smile&&b.sincePlay<30)?'smile':'calm';
  else if(t.k==='bored') mood=S.flags.smile?'smile':'alert';
  else mood=level(t.v);
- // the sprite's origin is the bottom centre of the swaddle: on the rug when awake, in the crib when asleep
- const pos=b.asleep?'translate(301 169) scale(.48)':'translate(174 218) scale(.9)';
- $('babyPos').setAttribute('transform',pos);
+ moveBaby(b.asleep);
+ $('bShadow').style.display=b.asleep?'none':'';
  paintBaby(exprFor(mood,t));
  $('zzzG').style.display=b.asleep?'':'none';
  $('baby').setAttribute('class',mood==='late'?'w3':mood==='mid'?'w2':mood==='early'?'w1':'breath');
@@ -499,11 +540,11 @@ function render(){
  });
  updateHealth();
 }
-function popFx(emoji){
+function popFx(emoji,dx,reset){
  if(!emoji) return;
  const b=S.b, x=b.asleep?301:174, y=b.asleep?118:128;
- const g=$('fx');
- g.innerHTML='<text class="popfx" x="'+(x+18)+'" y="'+y+'" font-size="18">'+emoji+'</text>';
+ const g=$('fx'), t='<text class="popfx" x="'+(x+18+(dx||0))+'" y="'+y+'" font-size="18">'+emoji+'</text>';
+ if(reset===false) g.insertAdjacentHTML('beforeend',t); else g.innerHTML=t;
 }
 
 /* ============ Modals ============ */
@@ -524,6 +565,7 @@ function startScreen(){
   '<ul>'+
   '<li><b>Read the cue.</b> Babies show needs before they cry.</li>'+
   '<li><b>No losing.</b> A wrong guess teaches the cue.</li>'+
+  '<li><b>Soak up the good bits.</b> Smiles, cuddles and giggles count too.</li>'+
   '<li><b>Look after yourself too.</b></li></ul>'+
   lookPicker()+
   '<label class="toggle"><span>Easy mode: meters & hints</span><input type="checkbox" id="optMeters"'+(S.meters?' checked':'')+'></label>'+
@@ -599,10 +641,12 @@ function weekIntro(){
 function pct(a,b){return b?Math.round(a/b*100)+'%':'—';}
 function endDay(){
  if(S.inSummary) return; S.inSummary=true; AU.day();
- const ws=S.ws; Object.keys(ws).forEach(k=>S.total[k]+=ws[k]);
+ const ws=S.ws; Object.keys(ws).forEach(k=>S.total[k]=(S.total[k]||0)+(ws[k]||0));
  save();
  const row=(l,v,n)=>'<div class="stat"><span>'+l+(n?'<small>'+n+'</small>':'')+'</span><span class="v">'+v+'</span></div>';
- const html='<div class="kicker">Week '+S.week+' complete</div><h2>'+(S.week===12?'You made it.':'Day done.')+'</h2>'+
+ const bt=S.bestToday, jy=ws.joy||0;
+ const happyBox='<div class="happy"><svg viewBox="-40 -114 80 118" aria-hidden="true">'+babySprite(EXPR.smile,lookKey())+'</svg><div><b>'+(jy?'Happy moments today: '+jy+' 💛':'A quiet day')+'</b><span>'+(jy&&bt?bt.txt:'Not every day has big smiles, and that’s normal. Showing up still builds trust. Tomorrow has smiles in it.')+'</span></div></div>';
+ const html='<div class="kicker">Week '+S.week+' complete</div><h2>'+(S.week===12?'You made it.':'Day done.')+'</h2>'+happyBox+
   row('Feeds',ws.feeds)+
   row('Wet / dirty nappies',ws.wet+' / '+ws.dirty)+
   row('Baby’s sleep',(ws.sleep/60).toFixed(1)+' h')+
@@ -617,7 +661,7 @@ function endDay(){
  }
 }
 function nextWeek(){
- S.week++; S.min=0; S.dayOver=false; S.inSummary=false; S.ws=freshStats(); S.b=freshBaby();
+ S.bestToday=null; S.week++; S.min=0; S.dayOver=false; S.inSummary=false; S.ws=freshStats(); S.b=freshBaby();
  S.p.energy=Math.max(S.p.energy,75); S.p.resting=false; S.p.helpsToday=0; S.helper=0;
  save(); render(); weekIntro();
 }
@@ -625,6 +669,7 @@ function finale(){
  S.finished=true; save();
  const T=S.total;
  const html='<div class="kicker">Twelve weeks</div><h2>From strangers to a team</h2>'+
+  '<div class="stat"><span>Happy moments</span><span class="v">'+(T.joy||0)+' 💛</span></div>'+
   '<div class="stat"><span>Feeds given</span><span class="v">'+T.feeds+'</span></div>'+
   '<div class="stat"><span>Nappies changed</span><span class="v">'+(T.wet+T.dirty)+'</span></div>'+
   '<div class="stat"><span>Cue reading overall</span><span class="v">'+pct(T.right,T.cues)+'</span></div>'+

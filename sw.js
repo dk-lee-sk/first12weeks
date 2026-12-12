@@ -2,7 +2,7 @@
  * The whole game is static, so every file is cached on first visit and the app opens without a connection.
  * Pages are served from the cache first and refreshed in the background, so an update shows on the next open.
  * Bump VERSION when you change any file listed in ASSETS, so old caches are cleared. */
-const VERSION = 'f12-v4';
+const VERSION = 'f12-v5';
 const ASSETS = [
   './',
   'index.html',

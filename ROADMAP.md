@@ -24,7 +24,8 @@ One room, 9 actions, cue system, 12 weeks, 24 learning cards, daily summaries, e
 - ✅ Sound via Web Audio (`src/audio.js`): soft cries that match the cue and grow with its level, a coo when happy, an effect for each action, a chime for new cards and finished days, and a quiet noise bed while baby sleeps. Off by default, with a header toggle, a start-screen toggle, and a separate "baby crying sounds" switch. Cries are now two real recordings (CC0 / public domain, from Wikimedia Commons) played in loudness-picked stretches, with a synthesised fallback; the effects stay synthesised. Still to do: a recorded coo and happy sounds (none found under a free licence yet), real recordings for feeding, nappy and bath sounds, and tuning by ear with real parents.
 - Richer SVG states: feeding pose, burp on shoulder, bath tub, swaddle/sleep sack.
 - ✅ Illustrated nursery (generated art) with smooth day, dusk and night cross-fades. Later: a lamp toggle, window weather, an animated mobile.
-- ✅ Illustrated baby with 8 expressions (calm, smile, curious, hungry, yawn, fussy, cry, asleep) and a chooser: 4 skin tones x 3 amounts of hair. Later: hair colour and texture options, eye colour, more baby poses (tummy time, bath, in your arms), and a growing baby over the 12 weeks.
+- ✅ Happy moments: smiles and hearts after good care and play, a "best moment" at the top of each day summary, and a smooth glide of the baby between the rug and the crib. Later: a photo-album page of moments, laughing sounds (a recorded giggle), spontaneous smiles in weeks 6+, and a sourced bonding card.
+- ✅ Illustrated full-body baby with 8 expressions (calm, smile, curious, hungry, yawn, fussy, cry, asleep) and a chooser: 4 skin tones x 3 amounts of hair. Later: hair colour and texture options, eye colour, more baby poses (tummy time, bath, in your arms), and a growing baby over the 12 weeks.
 - Haptics on phones where supported.
 
 ## M4 — Partner mode
