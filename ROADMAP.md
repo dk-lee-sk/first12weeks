@@ -17,13 +17,13 @@ One room, 9 actions, cue system, 12 weeks, 24 learning cards, daily summaries, e
 ## M2 — Content credibility
 - Clinical review by a midwife or paediatric nurse. Track it per card (`reviewed: 'YYYY-MM-DD'`).
 - Feeding-method choice at the start (breast, formula, combination), changing cues, feed durations and copy.
-- "Know when to call" scenarios: fever check, pale poo, fewer wet nappies, breathing. The player picks between watch / call doctor / emergency, and gets an explanation.
+- ✅ "Know when to call" scenarios (first version): 8 practice scenes in weeks 1–6, 8 and 9 (fever, jaundice with pale poo, spit-up, fast breathing, hard to wake, evening crying, few wet nappies, non-fading rash). The player picks watch at home / call today / urgent help now and always gets a kind explanation and a source (NHS pages, checked Dec 2026). No scoring. Three new cards (`urgent`, `jaundice`, `reflux`), all **pending clinical review**. Still to do: reviewer sign-off, an AAP/US wording pass, and scenes for weeks 7 and 10–12.
   *Done when:* every safety-critical card has a matching scenario and a reviewer sign-off.
 
 ## M3 — Feel
 - ✅ Sound via Web Audio (`src/audio.js`): soft cries that match the cue and grow with its level, a coo when happy, an effect for each action, a chime for new cards and finished days, and a quiet noise bed while baby sleeps. Off by default, with a header toggle, a start-screen toggle, and a separate "baby crying sounds" switch. Nothing is recorded or copyrighted. Still to do: tune by ear with real parents, and optional recorded sounds.
 - Richer SVG states: feeding pose, burp on shoulder, bath tub, swaddle/sleep sack.
-- Day/night transitions, a lamp toggle, window weather.
+- ✅ Illustrated nursery (generated art) with smooth day, dusk and night cross-fades. Later: a lamp toggle, window weather, an animated mobile, and matching illustrated baby poses (the baby is still the simple SVG).
 - Haptics on phones where supported.
 
 ## M4 — Partner mode
@@ -38,6 +38,6 @@ One room, 9 actions, cue system, 12 weeks, 24 learning cards, daily summaries, e
 - Localisation: string table, then Korean and French.
 
 ## M6 — Distribution & validation
-- Installable offline PWA (manifest plus service worker on GitHub Pages).
+- ✅ Installable offline PWA (manifest, icons and service worker; tested with a real offline reload). Fonts are cached after the first visit, but still come from Google Fonts on that visit. Later: self-host the two fonts, and a small "Install" hint for iPhone users (Share → Add to Home Screen).
 - itch.io page and press kit.
 - 5-couple playtest protocol (`docs/playtest.md`). Success = ≥3 of 5 say they learned something new.

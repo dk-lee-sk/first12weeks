@@ -29,6 +29,9 @@ const CARDS = [
  {id:'talk', t:'Talk, sing, narrate', b:'Talking and singing, even narrating your day, supports language and bonding. Pause and let baby “answer” with coos.', s:'CDC, AAP'},
  {id:'weightloss', t:'Early weight loss is normal', b:'Most babies lose a little weight in the first days and regain it by about 2–3 weeks (sources vary). Your midwife or health visitor will weigh baby. If you’re worried about feeding or weight, contact them.', s:'NHS (nhs.uk, Your baby’s weight and height)'},
  {id:'growth', t:'Growth charts: your baby’s own curve', b:'Percentile charts compare baby with others of the same age. There’s no “best” percentile: healthy babies follow their own line, and the trend matters more than one reading. If you’re worried about growth, talk to your midwife, health visitor or doctor.', s:'WHO Child Growth Standards; NHS; AAP (HealthyChildren.org)'},
+ {id:'urgent', t:'Emergency signs in babies', b:'Get urgent help (999, 911, 112 or A&E) for: fast or hard breathing (grunting, tummy sucking in), blue, grey or blotchy skin or lips, being floppy or hard to wake, a weak, high-pitched or continuous cry, a rash that doesn’t fade when pressed, a fit, a very low temperature (under 36°C), or no pee in 12 hours. Trust your instincts. If you’re worried at all, call your doctor, midwife or 111.', s:'NHS (nhs.uk, When to get urgent medical help for babies and children under 5)'},
+ {id:'jaundice', t:'Jaundice: yellow skin and eyes', b:'Many newborns look yellow in the first days, and it usually clears within about 2 weeks. If baby is over 24 hours old and looks yellow, the poo is pale creamy or the pee is dark, get an urgent check the same day from your doctor or midwife (111 in the UK). If baby is very sleepy, not feeding, floppy or has no wet nappies, get emergency help.', s:'NHS (nhs.uk, Jaundice in babies)'},
+ {id:'reflux', t:'Spit-up is common. Know the red flags', b:'Bringing up a little milk is common and usually fine if baby is happy, feeding well and gaining weight. Get urgent advice for green, yellow or bloody vomit, vomiting with force, a swollen tummy, refusing feeds or being unable to keep fluids down. Contact your doctor or midwife if you’re unsure.', s:'NHS (nhs.uk, Reflux in babies)'},
  {id:'help', t:'Accepting help is the job', b:'Rest when baby sleeps, share nights, say yes to food or a shift. A rested parent is calmer and safer.', s:'NHS'},
 ];
 
@@ -65,5 +68,34 @@ const LESSON = {
  bath:'The cue was a <b>bath</b>: sticky neck folds. No rush.',
  bored:'Baby was <b>quiet-alert</b>, the best time for tummy time, faces and talking.',
 };
-window.F12_CONTENT = {CARDS, WEEKS, CUES, LESSON};
+/* "Know when to call" practice scenes: one in the middle of the day in some weeks. No scoring.
+ * `a` is the best answer: watch (stay home and keep watching), today (call a doctor or midwife the same day),
+ * now (urgent help right away). Each one unlocks card `card`. Status: pending clinical review. */
+const SCENARIOS = [
+ {id:'fever', week:1, t:'A warm baby', a:'now', card:'fever', s:'NHS, AAP',
+  q:'Day 5. Baby feels warm. The thermometer says 38.2°C (100.8°F). Baby is feeding and looks calm.',
+  why:'A temperature of 38°C or higher in a baby under 3 months needs urgent medical help, even if baby looks well. In the UK that means 999 or A&E. Elsewhere, call your doctor at once or go to the emergency room.'},
+ {id:'jaundice', week:2, t:'Yellow and pale', a:'today', card:'jaundice', s:'NHS (Jaundice in babies)',
+  q:'Day 12. Baby’s skin and eyes look yellow. The poo is a pale creamy colour and the pee is dark. Feeding is going fine.',
+  why:'Yellow skin is common in the first 2 weeks, but pale creamy poo and dark pee need an urgent check the same day from a doctor or midwife (111 in the UK). Keep a sample of the poo to show them. If baby is very sleepy, not feeding or floppy, get emergency help.'},
+ {id:'reflux', week:3, t:'Spit-up after feeds', a:'watch', card:'reflux', s:'NHS (Reflux in babies)',
+  q:'Baby brings up a little milk after most feeds, but is happy, feeds well and has plenty of wet nappies.',
+  why:'This is common reflux. It doesn’t need a doctor while baby is happy, healthy and gaining weight. Get urgent advice if the vomit is green, yellow or bloody, comes out with force, or baby refuses feeds or can’t keep fluids down.'},
+ {id:'breathing', week:4, t:'Fast, noisy breathing', a:'now', card:'urgent', s:'NHS (Urgent medical help, under 5s)',
+  q:'Baby’s breathing is very fast. You hear grunting, and the tummy sucks in under the ribs. The lips look a little grey.',
+  why:'Fast or hard breathing, grunting, a tummy sucking in under the ribs, or grey, blue or blotchy lips and skin are emergency signs. Call your emergency number (999, 911, 112) or go to A&E now. Don’t wait to see if it passes.'},
+ {id:'wake', week:5, t:'Hard to wake', a:'now', card:'urgent', s:'NHS (Urgent medical help, under 5s)',
+  q:'Baby slept through two feeds. Now they’re floppy and barely react when you pick them up.',
+  why:'Being floppy, hard to wake or unresponsive is an emergency sign. Call your emergency number or go to A&E now. A sleepy baby who wakes easily and feeds well is different, but when you can’t wake baby, act straight away.'},
+ {id:'evening', week:6, t:'Evening crying', a:'watch', card:'purple', s:'NHS; National Center on Shaken Baby Syndrome',
+  q:'Baby cries hard for about two hours most evenings. Holding and feeding help a little. In between, baby is calm, feeds well and has plenty of wet nappies.',
+  why:'This fits the normal crying peak at 6–8 weeks. Keep checking: a weak, high-pitched or continuous cry, a fever, refusing feeds or being hard to wake needs urgent help from your doctor, midwife or emergency number. If it gets too much, lay baby safely on their back and step away for a few minutes, then call someone. Never shake a baby.'},
+ {id:'nappies', week:8, t:'Few wet nappies', a:'today', card:'nappies', s:'NHS (Urgent medical help; Jaundice in babies)',
+  q:'Only 2 wet nappies since morning, and the pee looks dark. Baby is alert and still feeding, but a little less than usual.',
+  why:'Fewer wet nappies and dark pee can mean baby isn’t getting enough milk or is dehydrated. Contact a doctor, midwife or health visitor today (111 in the UK). It becomes an emergency if there’s been no pee in 12 hours, baby won’t feed, or baby is hard to wake.'},
+ {id:'rash', week:9, t:'A rash that doesn’t fade', a:'now', card:'urgent', s:'NHS (Urgent medical help, under 5s)',
+  q:'A few red spots appear on the tummy. When you press on them, they don’t fade. Baby is sleepier and feeding less.',
+  why:'A rash that doesn’t fade when pressed, especially with sleepiness or poor feeding, is an emergency sign. Call your emergency number or go to A&E now.'},
+];
+window.F12_CONTENT = {CARDS, WEEKS, CUES, LESSON, SCENARIOS};
 })();

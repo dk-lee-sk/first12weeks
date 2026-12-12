@@ -3,7 +3,7 @@
 /* First 12 Weeks — game loop, simulation and rendering. Content lives in content.js. */
 const START_HOUR = 7;
 const SAVE_KEY = 'first12weeks.v2'; // v2: added the baby's growth profile (S.g)
-const {CARDS, WEEKS, CUES, LESSON} = window.F12_CONTENT;
+const {CARDS, WEEKS, CUES, LESSON, SCENARIOS} = window.F12_CONTENT;
 const G = window.F12_GROWTH;
 const AU = window.F12_AUDIO;
 // Feedback goes to the project's GitHub issues (public; needs a free account). No personal details are sent.
@@ -50,7 +50,15 @@ const clockMin=()=>(START_HOUR*60+S.min)%1440;
 const hour=()=>clockMin()/60;
 const isNight=()=>{const h=hour(); return h>=21||h<6;};
 const fmt=()=>{const m=clockMin(); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
-function darkness(){const h=hour(); if(h>=22||h<5) return .42; if(h>=19) return (h-19)/3*.42; if(h<7) return (7-h)/2*.42; return 0;}
+// Weights [day, dusk, night] for the scene pictures by hour; they always add up to 1.
+const SKY=[[0,[0,0,1]],[5,[0,0,1]],[6.5,[0,1,0]],[7.75,[1,0,0]],[17,[1,0,0]],[18.5,[0,1,0]],[20.5,[0,0,1]],[24,[0,0,1]]];
+function skyMix(h){
+ for(let i=1;i<SKY.length;i++){
+  const [h1,w1]=SKY[i];
+  if(h<=h1){const [h0,w0]=SKY[i-1], t=(h-h0)/(h1-h0); return w0.map((v,k)=>v+(w1[k]-v)*t);}
+ }
+ return SKY[SKY.length-1][1];
+}
 function sleepLen(){const c=cfg(S.week); const r=isNight()?c.night:c.nap; return Math.round(rand(r[0],r[1]));}
 
 /* ============ Needs ============ */
@@ -352,21 +360,20 @@ function render(){
  $('bSpeed').textContent=S.speed+'×';
  $('bSound').textContent=AU.on?'🔊':'🔇'; $('bSound').setAttribute('aria-pressed',AU.on?'true':'false');
  AU.ambient(S.started&&!S.paused&&b.asleep);
- // scene
- const h=hour();
- const sky=night?'#2f3b63':(h>=18||h<7)?'#f0b99a':'#bfe0f2';
- $('sky').setAttribute('fill',sky);
- $('sun').setAttribute('fill',night?'#f4f1dc':'#ffd36b');
- $('sun').setAttribute('r',night?7:9);
- $('stars').setAttribute('opacity',night?1:0);
- $('night').setAttribute('opacity',darkness().toFixed(2));
- $('lampGlow').setAttribute('opacity',night?1:(h>=19||h<7)?.5:0);
+ // scene: cross-fade the day, dusk and night pictures
+ const mix=skyMix(hour());
+ const aDay=mix[0], aDusk=mix[0]<1?mix[1]/(1-mix[0]):0;
+ for(const sfx of ['','S']){
+  $('imgDay'+sfx).setAttribute('opacity',aDay.toFixed(3));
+  $('imgDusk'+sfx).setAttribute('opacity',aDusk.toFixed(3));
+ }
+ $('night').setAttribute('opacity',(0.2*mix[2]).toFixed(3)); // tones the baby down in the dark
  let mood;
  if(b.asleep) mood='sleep';
  else if(!t) mood=(S.flags.smile&&b.sincePlay<30)?'smile':'calm';
  else if(t.k==='bored') mood=S.flags.smile?'smile':'alert';
  else mood=level(t.v);
- const pos=b.asleep?'translate(297 146) scale(.6)':'translate(180 178) scale(.88)';
+ const pos=b.asleep?'translate(301 134) scale(.52)':'translate(174 192) scale(.8)';
  $('babyPos').setAttribute('transform',pos);
  if(mood!==lastMood){$('baby').innerHTML=babyMarkup(mood); lastMood=mood;}
  $('baby').setAttribute('class',mood==='late'?'w3':mood==='mid'?'w2':mood==='early'?'w1':'breath');
@@ -412,7 +419,7 @@ function render(){
 }
 function popFx(emoji){
  if(!emoji) return;
- const b=S.b, x=b.asleep?297:180, y=b.asleep?100:128;
+ const b=S.b, x=b.asleep?301:174, y=b.asleep?110:150;
  const g=$('fx');
  g.innerHTML='<text class="popfx" x="'+(x+18)+'" y="'+y+'" font-size="18">'+emoji+'</text>';
 }
@@ -447,6 +454,35 @@ function startScreen(){
 function readMeters(){const el=document.getElementById('optMeters'); return el?el.checked:S.meters;}
 function readSound(){const el=document.getElementById('optSound'); if(el) AU.set({on:el.checked});}
 function openFeedback(){window.open(FEEDBACK_URL,'_blank','noopener');}
+
+/* ============ "Know when to call": one practice scene in some weeks, no scoring ============ */
+const CHOICES=[['watch','Watch at home'],['today','Call a doctor or midwife today'],['now','Get urgent help now']];
+const RANK={watch:0,today:1,now:2};
+const sceneFor=w=>SCENARIOS.find(s=>s.week===w);
+// Called from the real-time tick (never from stepMinute, so the seeded balance test is unaffected).
+function maybeScenario(){
+ const sc=sceneFor(S.week);
+ if(!sc||S.flags['sc'+S.week]||S.min<300||isNight()) return false;
+ S.flags['sc'+S.week]=true; save();
+ openScenario(sc);
+ return true;
+}
+function openScenario(sc){
+ modal('<div class="kicker">Practice · what would you do?</div><h2>'+sc.t+'</h2>'+
+  '<p>'+sc.q+'</p><p class="muted" style="font-size:12.5px">Baby is fine in the game. This is practice for real life.</p>',
+  CHOICES.map(c=>({label:c[1],keep:true,fn:()=>answerScenario(sc,c[0])})));
+}
+function answerScenario(sc,pick){
+ const best=sc.a, label=Object.fromEntries(CHOICES)[best];
+ let lead;
+ if(pick===best) lead='<b>Right call.</b> ';
+ else if(RANK[pick]>RANK[best]) lead='<b>Better safe than sorry.</b> Calling is never wrong when you’re worried. For this one, the best step is: <b>'+label.toLowerCase()+'</b>. ';
+ else lead='<b>This one needs more urgency.</b> The best step is: <b>'+label.toLowerCase()+'</b>. ';
+ learn(sc.card); if(sc.card!=='urgent'&&best==='now') learn('urgent');
+ modal('<div class="kicker">'+sc.t+'</div><h2>'+(pick===best?'Good instincts':'Now you know')+'</h2><p>'+lead+sc.why+'</p>'+
+  '<div class="cardx"><div class="src">Source: '+sc.s+'. Educational only, not medical advice. If you’re worried about your baby, contact your doctor or midwife.</div></div>',
+  [{label:'Back to baby',primary:true,fn:()=>{render(); save();}}]);
+}
 
 /* ============ Cheat sheet: unlocked cards on one printable page ============ */
 const unlocked=()=>CARDS.filter(c=>S.cards.includes(c.id));
@@ -595,6 +631,7 @@ setInterval(()=>{
  if(!S.started||modalOpen) return;
  if(S.dayOver){ if(!S.inSummary) endDay(); return; }
  if(S.paused) return;
+ if(maybeScenario()) return;
  const fast=(S.helper>0||(S.p.resting&&S.b.asleep))?4:1;
  const n=5*S.speed*fast;
  for(let i=0;i<n&&!S.dayOver;i++) stepMinute();
@@ -604,6 +641,10 @@ setInterval(()=>{
  if(++ticks%5===0) save();
 },1000);
 
+// Offline support (only over http/https; opening index.html from disk skips it).
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 render();
 startScreen();
 window.__F12={get S(){return S;},stepMinute,act,needs,top};

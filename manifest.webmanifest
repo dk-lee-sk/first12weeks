@@ -1,0 +1,15 @@
+{
+  "name": "First 12 Weeks",
+  "short_name": "First 12 Weeks",
+  "description": "A gentle, no-fail newborn care learning game for expecting parents.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5efe6",
+  "theme_color": "#c96f4a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
