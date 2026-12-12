@@ -1,4 +1,6 @@
-/* First 12 Weeks — sound. Everything is synthesised with Web Audio, so there are no audio files.
+/* First 12 Weeks — sound. Baby cries are real recordings (assets/audio, public domain / CC0), played in short
+   stretches chosen by loudness. Action effects, chimes and the sleep noise bed are synthesised with Web Audio.
+   If the recordings can't load, a synthesised voice stands in.
    Off by default (browsers block autoplay, and parents may be holding a sleeping baby).
    Every sound has an on-screen counterpart, so the game works fully muted.
    Cries stay soft on purpose: they are a cue, never an alarm. They can be switched off on their own.
@@ -21,7 +23,10 @@ function ensure(){
  try{
   if(!ctx){
    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
-   ctx=new AC(); master=ctx.createGain(); master.gain.value=.8; master.connect(ctx.destination);
+   ctx=new AC(); master=ctx.createGain(); master.gain.value=.8;
+   // A gentle limiter so recorded cries can never clip or startle.
+   const lim=ctx.createDynamicsCompressor(); lim.threshold.value=-14; lim.ratio.value=8; lim.attack.value=.003; lim.release.value=.2;
+   master.connect(lim); lim.connect(ctx.destination);
   }
   if(ctx.state==='suspended') ctx.resume();
   return ctx;
@@ -82,14 +87,53 @@ const EVENT={
  day(t){[523,659,784].forEach(f=>tone(f,t,1.2,{gain:.03,att:.1}));},
  on(t){tone(660,t,.15,{gain:.05}); tone(880,t+.1,.25,{gain:.05});},
 };
-// Cry shapes by cue, so a hungry cry sounds different from a tired one.
+// Real recordings (see assets/audio/README.md). Each entry is [start s, end s, RMS of the stretch], picked by
+// loudness: soft whimpers for early cues, fuller cries for louder ones.
+const FILES={newborn:'assets/audio/newborn-cry.ogg',wanting:'assets/audio/wanting-cry.ogg'};
+const SEG={
+ newborn:{
+  early:[[1.3,2.07,.112],[2.7,3.33,.085],[12.84,13.95,.114],[16.6,17.65,.102],[17.7,18.55,.12],[20.26,21.37,.102],[21.64,22.37,.091]],
+  mid:[[14.04,15.29,.165],[15.34,16.57,.132],[18.92,20.09,.115]],
+  late:[[0,1.23,.201],[8.14,9.63,.225]],
+ },
+ wanting:{
+  early:[[0.36,0.97,.059],[1.28,1.93,.049]],
+  mid:[[2.08,4.5,.068],[13.72,15.89,.091]],
+  late:[[15.96,18.05,.133],[9.32,12.0,.132]],
+ },
+};
+// Which recording and playback speed (a little lower or higher in pitch) each cue uses.
+const CLIPMAP={hunger:{file:'wanting',rate:1},sleep:{file:'newborn',rate:.94},diaper:{file:'newborn',rate:1.04},gas:{file:'newborn',rate:.9},purple:{file:'newborn',rate:1}};
+const TARGET={early:.05,mid:.085,late:.12}; // loudness each level is normalised to
+const clips={state:'none',buf:{}};
+const pick={};
+function loadClips(){
+ if(clips.state!=='none'||!ctx||typeof fetch==='undefined') return;
+ clips.state='loading';
+ Promise.all(Object.keys(FILES).map(k=>fetch(FILES[k]).then(r=>{if(!r.ok) throw new Error(k); return r.arrayBuffer();})
+  .then(b=>new Promise((res,rej)=>ctx.decodeAudioData(b,res,rej))).then(buf=>{clips.buf[k]=buf;})))
+  .then(()=>{clips.state='ready';}).catch(()=>{clips.state='failed';});
+}
+function playClip(info,t){
+ const m=CLIPMAP[info.kind]; if(!m||clips.state!=='ready'||!clips.buf[m.file]) return false;
+ const list=SEG[m.file][info.level]; if(!list||!list.length) return false;
+ const key=m.file+'/'+info.level, i=pick[key]=((pick[key]===undefined?-1:pick[key])+1)%list.length, seg=list[i];
+ const src=ctx.createBufferSource(), g=ctx.createGain(), len=seg[1]-seg[0], d=len/m.rate;
+ const peak=Math.min(3,TARGET[info.level]/seg[2]);
+ src.buffer=clips.buf[m.file]; src.playbackRate.value=m.rate;
+ g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+.05);
+ g.gain.setValueAtTime(peak,t+Math.max(.06,d-.15)); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ src.connect(g); g.connect(master); src.start(t,seg[0],len);
+ A.last={src:'clip',file:m.file,start:seg[0],level:info.level};
+ return true;
+}
+// Fallback when the recordings aren't loaded (first moments, offline before first use, or a blocked fetch).
 const CRY={
  hunger:{f0:380,f1:470,dur:.55,reps:1,gap:0},
  sleep:{f0:540,f1:380,dur:.85,reps:1,gap:0},
  diaper:{f0:450,f1:420,dur:.28,reps:2,gap:.2},
  gas:{f0:300,f1:260,dur:.4,reps:1,gap:0},
  purple:{f0:600,f1:520,dur:1.4,reps:1,gap:0},
- coo:{f0:330,f1:430,dur:.4,reps:1,gap:0},
 };
 const LEVEL={early:{g:.035,len:.6,every:7},mid:{g:.065,len:1,every:4},late:{g:.1,len:1.3,every:3},calm:{g:.03,len:1,every:12}};
 
@@ -101,6 +145,9 @@ function run(kind,fn){
 let ticks=0,lastKey='',nextAt=0;
 const A={
  log,
+ last:null, // what the last cry played: a recorded clip or the synthesised fallback
+ get clips(){return clips.state;}, // none | loading | ready | failed
+ segments:SEG, files:FILES,
  get on(){return prefs.on;},
  get cryOn(){return prefs.cry;},
  set(p){
@@ -118,14 +165,20 @@ const A={
  // Call once per real second with {kind, level} or null. Plays a soft cry that repeats while the cue lasts.
  cry(info){
   if(!prefs.on) return;
+  if(prefs.cry&&ctx) loadClips();
   ticks++;
   if(!info){lastKey=''; return;}
   if(info.kind!=='coo'&&!prefs.cry) return;
   const lv=LEVEL[info.level]||LEVEL.calm, key=info.kind+'/'+info.level;
   if(key!==lastKey||ticks>=nextAt){
    lastKey=key; nextAt=ticks+lv.every;
+   if(info.kind==='coo') return; // no recorded coo yet, and a synthesised one sounded odd
    const s=CRY[info.kind]; if(!s) return;
-   run('cry:'+key,t=>{for(let i=0;i<s.reps;i++) voice(t+i*(s.dur*lv.len+s.gap),{f0:s.f0*(info.level==='late'?1.12:1),f1:s.f1,dur:s.dur*lv.len,gain:lv.g,vib:info.level==='late'?7:5});});
+   run('cry:'+key,t=>{
+    if(playClip(info,t)) return;
+    A.last={src:'synth',kind:info.kind,level:info.level};
+    for(let i=0;i<s.reps;i++) voice(t+i*(s.dur*lv.len+s.gap),{f0:s.f0*(info.level==='late'?1.12:1),f1:s.f1,dur:s.dur*lv.len,gain:lv.g,vib:info.level==='late'?7:5});
+   });
   }
  },
  // Soft low noise while the baby sleeps.

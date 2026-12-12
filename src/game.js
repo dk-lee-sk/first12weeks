@@ -593,6 +593,7 @@ function openAbout(){
   '<li><a href="https://www.cdc.gov/ncbddd/actearly/milestones/" target="_blank" rel="noopener">CDC — Developmental milestones</a></li>'+
   '<li><a href="https://dontshake.org" target="_blank" rel="noopener">National Center on Shaken Baby Syndrome</a></li>'+
   '<li><a href="https://www.thensf.org" target="_blank" rel="noopener">National Sleep Foundation</a></li></ul>'+
+  '<h3>Sound credits</h3><p style="font-size:13.5px">Baby cries: <a href="https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg" target="_blank" rel="noopener">“Crying newborn baby”</a> by the_yura (CC0) and <a href="https://commons.wikimedia.org/wiki/File:Baby_long_wanting_cry.ogg" target="_blank" rel="noopener">“Baby long wanting cry”</a> by natalie (public domain), via Wikimedia Commons.</p>'+
   '<p class="muted" style="font-size:12.5px">Educational only, not medical advice. Content pending clinical review. Follow your midwife, doctor or health visitor.</p>'+
   '<p><a href="'+FEEDBACK_URL+'" target="_blank" rel="noopener">Send feedback on GitHub</a> <span class="muted" style="font-size:12.5px">(public; please leave out personal details)</span></p>';
  modal(html,[{label:'Close',primary:true}]);
@@ -618,12 +619,11 @@ document.addEventListener('click',e=>{
 wide.addEventListener&&wide.addEventListener('change',()=>{lastHealth=''; render();});
 $('aboutLink').onclick=e=>{e.preventDefault(); if(!modalOpen) openAbout();};
 
-// What the baby would sound like right now: a soft cry that matches the cue, or a coo when happy.
+// What the baby would sound like right now: a recorded cry that matches the cue and its level.
 function soundInfo(){
  const b=S.b; if(b.asleep||S.helper>0) return null;
  const t=top();
- if(!t||t.k==='bored') return S.flags.smile&&b.sincePlay<30?{kind:'coo',level:'calm'}:null;
- if(t.k==='bath') return null;
+ if(!t||t.k==='bored'||t.k==='bath') return null;
  return {kind:t.k,level:level(t.v)};
 }
 let ticks=0;
