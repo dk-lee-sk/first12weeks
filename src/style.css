@@ -79,6 +79,15 @@ footer a{color:var(--muted)}
 .cardx.locked{background:transparent;color:var(--muted);border-style:dashed}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .toggle input{width:20px;height:20px;accent-color:var(--accent)}
+.look{display:flex;gap:14px;align-items:center;padding:4px 0 8px;border-bottom:1px solid var(--line)}
+#lookPrev{width:84px;height:108px;flex:none;background:#f3e7da;border-radius:14px}
+.look-opts{flex:1;min-width:0}
+.look-l{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 5px}
+.sws,.hps{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);cursor:pointer;padding:0}
+.sw.on{box-shadow:0 0 0 3px var(--accent)}
+.hp{min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font-size:13.5px;cursor:pointer}
+.hp.on{border-color:var(--accent);background:var(--accent-soft);font-weight:800}
 .muted{color:var(--muted)}
 /* health strip (phone) and side panel (wide screens) */
 .health-strip{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 12px;cursor:pointer;font-size:13px;text-align:left}

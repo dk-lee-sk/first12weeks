@@ -38,10 +38,11 @@
       <!-- illustrated nursery: day, dusk and night pictures cross-fade by the hour -->
       <g id="bgStack"><image id="imgNight" href="assets/scene/night.webp" width="360" height="240" preserveAspectRatio="none"/><image id="imgDusk" href="assets/scene/dusk.webp" width="360" height="240" preserveAspectRatio="none"/><image id="imgDay" href="assets/scene/day.webp" width="360" height="240" preserveAspectRatio="none"/></g>
       <!-- baby (awake on the rug, or asleep in the crib) -->
-      <g id="babyPos"><g id="baby"></g></g>
+      <g id="babyPos"><ellipse cx="0" cy="-6" rx="34" ry="6.5" fill="#5a3a2a" opacity=".18"/><g id="baby"></g></g>
       <!-- the crib slats are drawn again in front of the sleeping baby -->
       <g id="slatStack" clip-path="url(#slatClip)"><image id="imgNightS" href="assets/scene/night.webp" width="360" height="240" preserveAspectRatio="none"/><image id="imgDuskS" href="assets/scene/dusk.webp" width="360" height="240" preserveAspectRatio="none"/><image id="imgDayS" href="assets/scene/day.webp" width="360" height="240" preserveAspectRatio="none"/></g>
       <rect id="night" width="360" height="240" fill="#1d2647" opacity="0" pointer-events="none"/>
+      <g id="zzzG" class="zzz" fill="#5f86b3" stroke="#fff" stroke-width="2.4" paint-order="stroke" font-family="Nunito" font-weight="800" style="display:none"><text x="316" y="119" font-size="13">z</text><text x="326" y="108" font-size="10">z</text></g>
       <g id="fx"></g>
     </svg>
     <div id="helperBanner" hidden>🤝 Your helper is on shift. Rest up.</div>

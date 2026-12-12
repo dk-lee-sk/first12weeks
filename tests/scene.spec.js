@@ -58,9 +58,9 @@ test('daytime shows the day picture; night shows the night picture with a light 
 test('baby sits on the rug when awake and in the crib when asleep', async ({ page }) => {
   await startDay(page);
   await page.evaluate(() => { const b = window.__F12.S.b; b.asleep = false; b.hunger = 10; b.sleepy = 10; });
-  await expect.poll(() => page.locator('#babyPos').getAttribute('transform')).toContain('translate(174 192)');
+  await expect.poll(() => page.locator('#babyPos').getAttribute('transform')).toContain('translate(174 218)');
   await page.evaluate(() => { const b = window.__F12.S.b; b.asleep = true; b.sleepLeft = 400; });
-  await expect.poll(() => page.locator('#babyPos').getAttribute('transform')).toContain('translate(301 134)');
+  await expect.poll(() => page.locator('#babyPos').getAttribute('transform')).toContain('translate(301 169)');
   // Slats are redrawn in front of the sleeping baby.
   await expect(page.locator('#slatStack')).toHaveAttribute('clip-path', 'url(#slatClip)');
   expect(await page.locator('#slatClip rect').count()).toBe(9);

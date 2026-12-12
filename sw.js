@@ -2,7 +2,7 @@
  * The whole game is static, so every file is cached on first visit and the app opens without a connection.
  * Pages are served from the cache first and refreshed in the background, so an update shows on the next open.
  * Bump VERSION when you change any file listed in ASSETS, so old caches are cleared. */
-const VERSION = 'f12-v3';
+const VERSION = 'f12-v4';
 const ASSETS = [
   './',
   'index.html',
@@ -19,6 +19,7 @@ const ASSETS = [
   'assets/scene/day.webp',
   'assets/scene/dusk.webp',
   'assets/scene/night.webp',
+  'assets/baby/light-some.webp', // the default look; other looks are saved the first time they are used
 ];
 
 self.addEventListener('install', e => {

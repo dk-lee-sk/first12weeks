@@ -316,8 +316,50 @@ function showNext(force){
 
 /* ============ Rendering ============ */
 const $=id=>document.getElementById(id);
-function babyMarkup(m){
+/* ============ The baby: illustrated expressions, with a skin tone and amount of hair the player picks ============ */
+// Each look is one picture in assets/baby/ (see the README there): 8 expressions in 4 columns x 2 rows.
+const LOOKS={
+ skin:[['light','Light','#f4cdb6'],['tan','Golden','#e2a574'],['brown','Brown','#a8683f'],['deep','Deep','#6b3d26']],
+ hair:[['none','Hardly any'],['some','A little'],['full','Lots']],
+};
+const BABY={w:228,h:300,cols:4,dw:76,dh:100}; // one sprite cell in pixels, and the size it is drawn in the scene
+const EXPR={calm:0,smile:1,curious:2,hungry:3,yawn:4,fussy:5,cry:6,sleep:7};
+const LOOK_KEY='first12weeks.look';
+const SKIN_HEX={light:'#f6d3bd',tan:'#e3a877',brown:'#b0714a',deep:'#7a4630'};
+const HAIR_HEX={light:'#b88a5e',tan:'#4a3426',brown:'#241a17',deep:'#241a17'};
+function loadLook(){
+ try{const o=JSON.parse(localStorage.getItem(LOOK_KEY)||'null');
+  if(o&&LOOKS.skin.some(s=>s[0]===o.skin)&&LOOKS.hair.some(h=>h[0]===o.hair)) return {skin:o.skin,hair:o.hair};}catch(e){}
+ return {skin:'light',hair:'some'};
+}
+let look=loadLook();
+const lookKey=()=>look.skin+'-'+look.hair;
+const sheet={}; // look key -> 'loading' | 'ready' | 'failed'
+function ensureSheet(key){
+ if(sheet[key]) return;
+ sheet[key]='loading';
+ const im=new Image();
+ im.onload=()=>{sheet[key]='ready'; if(key===lookKey()) render();};
+ im.onerror=()=>{sheet[key]='failed';};
+ im.src='assets/baby/'+key+'.webp';
+}
+function setLook(l){
+ look={skin:l.skin||look.skin,hair:l.hair||look.hair};
+ try{localStorage.setItem(LOOK_KEY,JSON.stringify(look));}catch(e){}
+ const host=$('baby'); if(host){host.dataset.mode=''; host.dataset.ex='';}
+ render();
+}
+// the picture of one expression, cut from the look's sheet
+function babySprite(n,key){
+ const c=BABY.cols, vx=(n%c)*BABY.w, vy=Math.floor(n/c)*BABY.h;
+ return '<svg id="bSpr" x="'+(-BABY.dw/2)+'" y="'+(-BABY.dh)+'" width="'+BABY.dw+'" height="'+BABY.dh+'" viewBox="'+vx+' '+vy+' '+BABY.w+' '+BABY.h+'">'+
+  '<image href="assets/baby/'+key+'.webp" width="'+(BABY.w*BABY.cols)+'" height="'+(BABY.h*2)+'"/></svg>';
+}
+// A plain drawn baby, in the chosen colours, shown only while the pictures load or if they can't.
+function babyVector(ex){
+ const m={sleep:'sleep',smile:'smile',curious:'alert',hungry:'early',yawn:'early',fussy:'mid',cry:'late',calm:'calm'}[ex]||'calm';
  const ink='#3a2e2a', st='stroke="'+ink+'" stroke-width="1.8" fill="none" stroke-linecap="round"';
+ const skin=SKIN_HEX[look.skin], hair=HAIR_HEX[look.skin];
  const E={
   open:'<circle cx="-8" cy="-16" r="2.8" fill="'+ink+'"/><circle cx="8" cy="-16" r="2.8" fill="'+ink+'"/><circle cx="-7" cy="-17" r=".9" fill="#fff"/><circle cx="9" cy="-17" r=".9" fill="#fff"/>',
   closed:'<path d="M-12 -16 q4 3.5 8 0 M4 -16 q4 3.5 8 0" '+st+'/>',
@@ -333,22 +375,60 @@ function babyMarkup(m){
   cry:'<ellipse cx="0" cy="-4" rx="6.5" ry="5.2" fill="#9b4a48"/><ellipse cx="0" cy="-2" rx="3.5" ry="2" fill="#d98a86"/>',
  };
  let eyes=E.open, mouth=M.calm, extra='', blush=.45;
- if(m==='sleep'){eyes=E.closed; mouth=M.calm;}
+ if(m==='sleep'){eyes=E.closed;}
  else if(m==='smile'){eyes=E.happy; mouth=M.smile;}
- else if(m==='alert'){eyes=E.open; mouth=M.o;}
- else if(m==='early'){eyes=E.open; mouth=M.o;}
+ else if(m==='alert'||m==='early'){mouth=M.o;}
  else if(m==='mid'){eyes=E.open+E.brows; mouth=M.fuss; blush=.7;}
  else if(m==='late'){eyes=E.squeeze; mouth=M.cry; blush=.95; extra='<path d="M-15 -12 q-2 5 0 7 q2 -2 0 -7z M15 -12 q-2 5 0 7 q2 -2 0 -7z" fill="#8cc3ea"/>';}
- return '<path d="M-26 6 Q-31 42 0 46 Q31 42 26 6 Q14 -1 0 -1 Q-14 -1 -26 6Z" fill="#bcd3e8"/>'+
+ const hairSvg=look.hair==='full'?'<path d="M-22 -14 Q-25 -40 0 -40 Q25 -40 22 -14 Q13 -29 0 -27 Q-13 -29 -22 -14Z" fill="'+hair+'"/>'
+  :look.hair==='some'?'<path d="M-9 -34 q4 -9 10 -3 q5 -6 9 1" stroke="'+hair+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>':'';
+ return '<g transform="translate(0 -50) scale(1.2)">'+
+  '<path d="M-26 6 Q-31 42 0 46 Q31 42 26 6 Q14 -1 0 -1 Q-14 -1 -26 6Z" fill="#bcd3e8"/>'+
   '<path d="M-20 14 Q0 26 20 14" stroke="#a5c0da" stroke-width="2" fill="none"/>'+
-  '<circle cx="-21" cy="-14" r="5" fill="#f1c6ad"/><circle cx="21" cy="-14" r="5" fill="#f1c6ad"/>'+
-  '<circle cx="0" cy="-14" r="21" fill="#f6d3bd"/>'+
-  '<path d="M-5 -34 q3 -7 8 -2" stroke="#7a5a44" stroke-width="2.2" fill="none" stroke-linecap="round"/>'+
+  '<circle cx="-21" cy="-14" r="5" fill="'+skin+'"/><circle cx="21" cy="-14" r="5" fill="'+skin+'"/>'+
+  '<circle cx="0" cy="-14" r="21" fill="'+skin+'"/>'+hairSvg+
   '<circle cx="-13" cy="-8" r="4.2" fill="#f19c92" opacity="'+blush+'"/><circle cx="13" cy="-8" r="4.2" fill="#f19c92" opacity="'+blush+'"/>'+
-  eyes+mouth+extra+
-  (m==='sleep'?'<g class="zzz" fill="#6d8fb5" font-family="Nunito" font-weight="800"><text x="20" y="-34" font-size="12">z</text><text x="29" y="-44" font-size="9">z</text></g>':'');
+  eyes+mouth+extra+'</g>';
 }
-let lastMood='';
+// Which expression fits: the early signs look like the need (hunger, tiredness); bigger ones are fussy, then crying.
+function exprFor(mood,t){
+ if(mood==='sleep') return 'sleep';
+ if(mood==='smile') return 'smile';
+ if(mood==='calm') return 'calm';
+ if(mood==='alert') return 'curious';
+ if(mood==='mid') return 'fussy';
+ if(mood==='late') return 'cry';
+ const k=t&&t.k; return k==='hunger'?'hungry':k==='sleep'?'yawn':'curious';
+}
+function paintBaby(ex){
+ const key=lookKey(); ensureSheet(key);
+ const ready=sheet[key]==='ready', mode=(ready?'s:':'v:')+key, host=$('baby');
+ if(host.dataset.mode!==mode){
+  host.dataset.mode=mode; host.dataset.ex='';
+  host.innerHTML=ready?babySprite(EXPR[ex],key):'<g id="bVec"></g>';
+ }
+ if(host.dataset.ex===ex) return;
+ host.dataset.ex=ex;
+ if(ready){const c=BABY.cols, n=EXPR[ex]; $('bSpr').setAttribute('viewBox',((n%c)*BABY.w)+' '+(Math.floor(n/c)*BABY.h)+' '+BABY.w+' '+BABY.h);}
+ else $('bVec').innerHTML=babyVector(ex);
+}
+// "Your baby" chooser, shown on the start screen and in Options.
+function lookPicker(){
+ const sw=LOOKS.skin.map(s=>'<button type="button" class="sw" data-skin="'+s[0]+'" aria-label="'+s[1]+' skin tone" style="background:'+s[2]+'"></button>').join('');
+ const hp=LOOKS.hair.map(h=>'<button type="button" class="hp" data-hair="'+h[0]+'">'+h[1]+'</button>').join('');
+ return '<h3>Your baby</h3><div class="look"><svg id="lookPrev" viewBox="-42 -104 84 108" aria-hidden="true"></svg>'+
+  '<div class="look-opts"><div class="look-l">Skin tone</div><div class="sws" role="group" aria-label="Skin tone">'+sw+'</div>'+
+  '<div class="look-l">Hair</div><div class="hps" role="group" aria-label="Amount of hair">'+hp+'</div></div></div>';
+}
+function wireLook(){
+ const paint=()=>{
+  document.querySelectorAll('#sheet .sw').forEach(el=>{const on=el.dataset.skin===look.skin; el.classList.toggle('on',on); el.setAttribute('aria-pressed',on?'true':'false');});
+  document.querySelectorAll('#sheet .hp').forEach(el=>{const on=el.dataset.hair===look.hair; el.classList.toggle('on',on); el.setAttribute('aria-pressed',on?'true':'false');});
+  const p=$('lookPrev'); if(p) p.innerHTML=babySprite(EXPR.smile,lookKey());
+ };
+ document.querySelectorAll('#sheet .sw,#sheet .hp').forEach(el=>el.onclick=()=>{setLook({skin:el.dataset.skin,hair:el.dataset.hair}); paint();});
+ paint();
+}
 function render(){
  const b=S.b,p=S.p,t=top();
  $('wkLabel').textContent='Week '+S.week+' of 12';
@@ -373,9 +453,11 @@ function render(){
  else if(!t) mood=(S.flags.smile&&b.sincePlay<30)?'smile':'calm';
  else if(t.k==='bored') mood=S.flags.smile?'smile':'alert';
  else mood=level(t.v);
- const pos=b.asleep?'translate(301 134) scale(.52)':'translate(174 192) scale(.8)';
+ // the sprite's origin is the bottom centre of the swaddle: on the rug when awake, in the crib when asleep
+ const pos=b.asleep?'translate(301 169) scale(.48)':'translate(174 218) scale(.9)';
  $('babyPos').setAttribute('transform',pos);
- if(mood!==lastMood){$('baby').innerHTML=babyMarkup(mood); lastMood=mood;}
+ paintBaby(exprFor(mood,t));
+ $('zzzG').style.display=b.asleep?'':'none';
  $('baby').setAttribute('class',mood==='late'?'w3':mood==='mid'?'w2':mood==='early'?'w1':'breath');
  // cue panel
  const lvl=$('cueLvl');
@@ -419,7 +501,7 @@ function render(){
 }
 function popFx(emoji){
  if(!emoji) return;
- const b=S.b, x=b.asleep?301:174, y=b.asleep?110:150;
+ const b=S.b, x=b.asleep?301:174, y=b.asleep?118:128;
  const g=$('fx');
  g.innerHTML='<text class="popfx" x="'+(x+18)+'" y="'+y+'" font-size="18">'+emoji+'</text>';
 }
@@ -443,13 +525,14 @@ function startScreen(){
   '<li><b>Read the cue.</b> Babies show needs before they cry.</li>'+
   '<li><b>No losing.</b> A wrong guess teaches the cue.</li>'+
   '<li><b>Look after yourself too.</b></li></ul>'+
+  lookPicker()+
   '<label class="toggle"><span>Easy mode: meters & hints</span><input type="checkbox" id="optMeters"'+(S.meters?' checked':'')+'></label>'+
   '<label class="toggle"><span>Sound</span><input type="checkbox" id="optSound"'+(AU.on?' checked':'')+'></label>'+
   '<p class="muted" style="font-size:12.5px">A day takes about 5 minutes. Educational only, not medical advice.</p>';
  const btns=[];
  if(saved&&saved.started&&!saved.finished) btns.push({label:'Continue — Week '+saved.week,primary:true,fn:()=>{const mm=readMeters(); readSound(); S=saved; S.meters=mm; S.paused=false; S.dayOver=false; S.inSummary=false; if(S.min>=1440){S.dayOver=true; endDay();} render();}});
  btns.push({label:saved&&saved.started&&!saved.finished?'Start over':'Start week 1',primary:!(saved&&saved.started&&!saved.finished),fn:()=>{const mm=readMeters(); readSound(); S=fresh(); S.meters=mm; S.started=true; weekIntro();}});
- modal(html,btns);
+ modal(html,btns); wireLook();
 }
 function readMeters(){const el=document.getElementById('optMeters'); return el?el.checked:S.meters;}
 function readSound(){const el=document.getElementById('optSound'); if(el) AU.set({on:el.checked});}
@@ -567,6 +650,7 @@ function openMenu(){
   '<label class="toggle"><span>Easy mode: need meters & hints</span><input type="checkbox" id="mMeters"'+(S.meters?' checked':'')+'></label>'+
   '<label class="toggle"><span>Sound</span><input type="checkbox" id="mSound"'+(AU.on?' checked':'')+'></label>'+
   '<label class="toggle"><span>Baby crying sounds</span><input type="checkbox" id="mCry"'+(AU.cryOn?' checked':'')+'></label>'+
+  lookPicker()+
   '<h3>Feedback</h3><p class="muted" style="font-size:13px">Opens GitHub in a new tab. It’s public, so please leave out personal details.</p>'+
   '<h3>Testing</h3><p class="muted" style="font-size:13px">Jump ahead to try later weeks.</p>';
  const apply=()=>{
@@ -582,6 +666,7 @@ function openMenu(){
   {label:'About & sources',keep:true,fn:()=>{apply(); openAbout();}},
   {label:'Restart from week 1',fn:()=>{apply(); startScreen();}},
  ]);
+ wireLook();
 }
 function openAbout(){
  const html='<div class="kicker">About</div><h2>First 12 Weeks</h2>'+
@@ -647,5 +732,5 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 }
 render();
 startScreen();
-window.__F12={get S(){return S;},stepMinute,act,needs,top};
+window.__F12={get S(){return S;},stepMinute,act,needs,top,render,setLook,get look(){return look;}};
 })();
