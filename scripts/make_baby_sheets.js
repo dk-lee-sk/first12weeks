@@ -9,6 +9,9 @@
 const { chromium } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const RECOLOR = require('./recolor');
+// The sheets are generated with a light-blue sleepsuit; the game shows it in sage green. Skin, hair and eyes don't match this rule.
+const SUIT = { hue: [175, 265], minS: 0.1, l: [0.33, 0.95], to: { h: 102, s: 0.5, l: -0.05 } };
 
 const src = process.argv[2];
 if (!src) { console.error('usage: node scripts/make_baby_sheets.js <folder>'); process.exit(1); }
@@ -63,6 +66,7 @@ async function prepare(dataUrl) {
     alpha[y * W + x] = Math.round(s / 9 * 255);
   }
   for (let p = 0; p < W * H; p++) d[p * 4 + 3] = alpha[p];
+  window.recolor(id, window.SUIT);
   g.putImageData(id, 0, 0);
   window.__sheet = { c, W, H };
   const cw = W / 4, ch = H / 2, boxes = [];
@@ -79,7 +83,7 @@ async function prepare(dataUrl) {
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  await page.addScriptTag({ content: prepare + '\nwindow.prepare = prepare;' });
+  await page.addScriptTag({ content: RECOLOR + prepare + '\nwindow.prepare = prepare; window.SUIT = ' + JSON.stringify(SUIT) + ';' });
   const info = {};
   let u = [1e9, 1e9, -1, -1];
   for (const f of files) {

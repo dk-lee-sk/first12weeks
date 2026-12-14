@@ -10,6 +10,8 @@ Prompt for the day picture (3:2, no people):
 
 Dusk and night used the day picture as the reference with: "Edit this exact illustration into DUSK / early evening (or NIGHT time). Keep every object, its position, size, shape and the flat storybook style identical. Change only the lighting…".
 
+**Crib sheet colour:** the generated room has a blue crib sheet. `scripts/make_scene_webp.js` recolours just the mattress to a soft oat (rectangle `CRIB`, rules `SHEET`), so the nursery doesn't read as a boy's or a girl's and the sage sleepsuit stands out on it. If a new picture moves the mattress, move the rectangle.
+
 **Licence:** check the Higgsfield plan terms for commercial and open-source use before redistributing the files outside this project.
 
 **Rebuild the WebP files** from new PNGs named `day.png`, `dusk.png`, `night.png`: `node scripts/make_scene_webp.js <folder>`. If a new picture moves the crib, rug or slats, update the baby positions in `render()` and the `slatClip` rectangles in `index.html`.

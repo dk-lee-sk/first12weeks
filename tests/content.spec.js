@@ -71,3 +71,12 @@ test('every cue type has a lesson', () => {
   const { CUES, LESSON } = loadContent();
   expect(Object.keys(LESSON).sort()).toEqual(Object.keys(CUES).sort());
 });
+
+test('the baby is never given a gender in any text', () => {
+  const root = require('path').join(__dirname, '..');
+  for (const f of ['index.html', 'src/content.js', 'src/game.js', 'manifest.webmanifest']) {
+    const text = require('fs').readFileSync(require('path').join(root, f), 'utf8');
+    const found = text.match(/\b(he|she|his|her|hers|him|himself|herself|boy|girl)\b/gi);
+    expect(found, f).toBeNull();
+  }
+});

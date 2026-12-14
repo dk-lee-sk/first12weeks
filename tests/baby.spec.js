@@ -126,3 +126,29 @@ test('while the pictures load, a drawn baby in the chosen colours is shown, then
     expect(await page.locator('#bVec').count()).toBe(0);
   } finally { await context.close(); server.close(); }
 });
+
+test('nothing reads as a boy’s or a girl’s: the sleepsuit is sage, not blue or pink', async ({ page }) => {
+  await page.goto(PAGE);
+  for (const skin of SKINS) for (const hair of HAIRS) {
+    const data = 'data:image/webp;base64,' + fs.readFileSync(path.join(ROOT, 'assets', 'baby', `${skin}-${hair}.webp`)).toString('base64');
+    const share = await page.evaluate(async (src) => {
+      const img = new Image(); img.src = src; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let solid = 0, blue = 0, pink = 0, sage = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 250) continue;
+        solid++;
+        const r = d[i], gr = d[i + 1], b = d[i + 2];
+        if (b - r > 30 && b - gr > 8) blue++;
+        if (r > 190 && b - gr > 25 && r - gr > 50) pink++;
+        if (gr - r > 10 && gr - b > 4) sage++;
+      }
+      return { blue: blue / solid, pink: pink / solid, sage: sage / solid };
+    }, data);
+    expect(share.blue, `${skin}-${hair} blue`).toBeLessThan(0.01);
+    expect(share.pink, `${skin}-${hair} pink`).toBeLessThan(0.01);
+    expect(share.sage, `${skin}-${hair} sage`).toBeGreaterThan(0.25);
+  }
+});

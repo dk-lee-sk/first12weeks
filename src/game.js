@@ -13,7 +13,7 @@ const CARD = Object.fromEntries(CARDS.map(c=>[c.id,c]));
 
 const MAP = {hunger:'feed', sleep:'sleep', diaper:'change', gas:'burp', purple:'soothe', bath:'bath', bored:'play'};
 const ACTIONS = [
- ['feed','🍼','Feed'],['burp','🫧','Burp'],['change','🧷','Change'],
+ ['feed','🍼','Feed'],['burp','💨','Burp'],['change','🧷','Change'],
  ['sleep','🌙','Put down'],['soothe','🤱','Hold & soothe'],['play','🧸','Tummy time'],
  ['bath','🛁','Bath'],['rest','😴','Rest'],['help','🤝','Ask for help'],
 ];
@@ -424,8 +424,8 @@ function babyVector(ex){
  const hairSvg=look.hair==='full'?'<path d="M-22 -14 Q-25 -40 0 -40 Q25 -40 22 -14 Q13 -29 0 -27 Q-13 -29 -22 -14Z" fill="'+hair+'"/>'
   :look.hair==='some'?'<path d="M-9 -34 q4 -9 10 -3 q5 -6 9 1" stroke="'+hair+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>':'';
  return '<g transform="translate(0 -50) scale(1.2)">'+
-  '<path d="M-26 6 Q-31 42 0 46 Q31 42 26 6 Q14 -1 0 -1 Q-14 -1 -26 6Z" fill="#bcd3e8"/>'+
-  '<path d="M-20 14 Q0 26 20 14" stroke="#a5c0da" stroke-width="2" fill="none"/>'+
+  '<path d="M-26 6 Q-31 42 0 46 Q31 42 26 6 Q14 -1 0 -1 Q-14 -1 -26 6Z" fill="#b7ccb0"/>'+
+  '<path d="M-20 14 Q0 26 20 14" stroke="#9db797" stroke-width="2" fill="none"/>'+
   '<circle cx="-21" cy="-14" r="5" fill="'+skin+'"/><circle cx="21" cy="-14" r="5" fill="'+skin+'"/>'+
   '<circle cx="0" cy="-14" r="21" fill="'+skin+'"/>'+hairSvg+
   '<circle cx="-13" cy="-8" r="4.2" fill="#f19c92" opacity="'+blush+'"/><circle cx="13" cy="-8" r="4.2" fill="#f19c92" opacity="'+blush+'"/>'+
