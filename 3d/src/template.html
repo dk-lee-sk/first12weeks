@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>First 12 Weeks 3D</title>
+<style>
+:root{--bg:#f5efe6;--card:#fffaf3;--ink:#2f2925;--muted:#81766c;--line:#e7dccd;--accent:#c96f4a;--accent-soft:#f6dfd2;--sage:#6f9473}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1a18;--card:#2a2623;--ink:#f2ebe2;--muted:#b3a89c;--line:#3d3732;--accent:#e08a66;--accent-soft:#4a3329}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;touch-action:none}
+#c{position:fixed;inset:0;display:block}
+.hud{position:fixed;pointer-events:none}
+#objbox{top:10px;left:10px;background:color-mix(in srgb,var(--card) 90%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;max-width:min(70vw,290px)}
+#objbox h2{margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+#obj{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
+#obj li.done{color:var(--muted);text-decoration:line-through}
+#obj li.now{font-weight:700;color:var(--accent)}
+#cross{top:50%;left:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;border:1.5px solid #2f2925;opacity:.5;transition:opacity .15s}
+#coach{left:50%;bottom:150px;transform:translateX(-50%) translateY(10px);width:min(92vw,520px);background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:14.5px;line-height:1.4;opacity:0;transition:opacity .25s,transform .25s}
+#coach.on{opacity:1;transform:translateX(-50%)}
+#coach small{display:block;margin-top:4px;color:var(--muted);font-size:11.5px}
+#prompt{left:50%;bottom:104px;transform:translateX(-50%);font-weight:700;font-size:14px;background:color-mix(in srgb,var(--card) 92%,transparent);border-radius:999px;padding:5px 14px;white-space:nowrap}
+#prompt:empty{display:none}
+#bar{left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:10px;pointer-events:none}
+.btn{pointer-events:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
+#act{display:none;background:var(--accent);border-color:var(--accent);color:#fff;min-width:150px;max-width:62vw}
+#menu{top:10px;right:10px;pointer-events:auto;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:6px}
+#menu .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#menu button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 8px;font:inherit;cursor:pointer}
+#menu button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#menu label{display:flex;gap:6px;align-items:center}
+#menu select{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(40,33,28,.5);padding:16px;z-index:5}
+.sheet{background:var(--card);border-radius:18px;padding:20px 18px;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.sheet h1,.sheet h2{font-family:Georgia,serif;margin:0 0 6px}
+.kicker{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.sheet li{margin:5px 0;font-size:14.5px;line-height:1.45}
+.muted{color:var(--muted);font-size:12.5px}
+.sheet .btn{width:100%;margin-top:12px;background:var(--accent);border-color:var(--accent);color:#fff}
+#end{display:none}
+@media (max-width:640px){#menu{font-size:11px}#coach{bottom:138px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="First-person nursery"></canvas>
+<div id="objbox" class="hud"><h2>This loop</h2><ol id="obj"></ol></div>
+<div id="cross" class="hud"><span id="hint"></span></div>
+<div id="coach" class="hud" aria-live="polite"></div>
+<div id="prompt" class="hud"></div>
+<div id="menu" class="hud">
+  <div class="row"><span>Baby age</span><button data-week="1" class="on">Wk 1</button><button data-week="6">Wk 6</button><button data-week="10">Wk 10</button></div>
+  <div class="row"><label><input type="checkbox" id="optBob"> Head bob</label><label><input type="checkbox" id="optSnap"> Snap turn (Q / arrows)</label></div>
+  <div class="row"><label>Baby <select id="optSkin"><option value="light">Light</option><option value="tan">Tan</option><option value="brown">Brown</option><option value="deep">Deep</option></select></label></div>
+  <div class="row"><label>Wording <select id="optRegion"><option value="uk">UK</option><option value="us">US</option></select></label></div>
+</div>
+<div id="bar" class="hud"><button id="act" class="btn"></button><button id="playBtn" class="btn">Play (T)</button></div>
+<div id="intro" class="overlay"><div class="sheet">
+  <div class="kicker">First-person prototype</div><h1>First 12 Weeks 3D</h1>
+  <p>See your own hands. Clear the cot, pick baby up, carry them to the changing mat, change them, and put them down to sleep safely. There is no failing.</p>
+  <ul>
+    <li><b>Desktop:</b> click to look around, WASD to walk, E or click to act, T to play.</li>
+    <li><b>Phone:</b> drag the left half to walk, the right half to look, tap the big button to act.</li>
+    <li>Walk and turn slowly while carrying baby. Fast turns make baby fuss.</li>
+  </ul>
+  <p class="muted">Educational prototype, not medical advice. Handling steps are pending clinical review.</p>
+  <button id="start" class="btn">Start</button>
+</div></div>
+<div id="end" class="overlay"><div class="sheet"></div></div>
+<script>/*CONTENT*/</script>
+<script>/*BABYIMGS*/</script>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

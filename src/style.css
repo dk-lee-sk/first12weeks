@@ -160,3 +160,6 @@ details.cardx[open] summary{margin-bottom:4px}
 .happy svg{width:60px;height:88px;flex:none}
 .happy b{display:block;font-size:15px}
 .happy span{display:block;font-size:13.5px;margin-top:2px;line-height:1.35}
+
+/* v0.2: region select */
+.toggle select{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;font:inherit}

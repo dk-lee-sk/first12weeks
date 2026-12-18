@@ -20,6 +20,9 @@ One room, 9 actions, cue system, 12 weeks, 24 learning cards, daily summaries, e
 - ✅ "Know when to call" scenarios (first version): 8 practice scenes in weeks 1–6, 8 and 9 (fever, jaundice with pale poo, spit-up, fast breathing, hard to wake, evening crying, few wet nappies, non-fading rash). The player picks watch at home / call today / urgent help now and always gets a kind explanation and a source (NHS pages, checked Dec 2026). No scoring. Three new cards (`urgent`, `jaundice`, `reflux`), all **pending clinical review**. Still to do: reviewer sign-off, an AAP/US wording pass, and scenes for weeks 7 and 10–12.
   *Done when:* every safety-critical card has a matching scenario and a reviewer sign-off.
 
+## v0.2 (Dec 2026) — content and learning
+Safer-sleep, ICON crying, postnatal depression (including partners) and health-check cards revised from NHS, Scottish Government and ICON sources; UK/US wording switch; crib set-up step; end-of-day quick check; parent check-ins after weeks 2, 6 and 10; first-person 3D prototype in `3d/`. Changed cards are listed in `CHANGES-v0.2-content.md`. All **pending clinical review**.
+
 ## M3 — Feel
 - ✅ Sound via Web Audio (`src/audio.js`): soft cries that match the cue and grow with its level, a coo when happy, an effect for each action, a chime for new cards and finished days, and a quiet noise bed while baby sleeps. Off by default, with a header toggle, a start-screen toggle, and a separate "baby crying sounds" switch. Cries are now two real recordings (CC0 / public domain, from Wikimedia Commons) played in loudness-picked stretches, with a synthesised fallback; the effects stay synthesised. Still to do: a recorded coo and happy sounds (none found under a free licence yet), real recordings for feeding, nappy and bath sounds, and tuning by ear with real parents.
 - Richer SVG states: feeding pose, burp on shoulder, bath tub, swaddle/sleep sack.

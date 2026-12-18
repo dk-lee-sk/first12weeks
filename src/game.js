@@ -3,7 +3,7 @@
 /* First 12 Weeks — game loop, simulation and rendering. Content lives in content.js. */
 const START_HOUR = 7;
 const SAVE_KEY = 'first12weeks.v2'; // v2: added the baby's growth profile (S.g)
-const {CARDS, WEEKS, CUES, LESSON, SCENARIOS} = window.F12_CONTENT;
+const {CARDS, WEEKS, CUES, LESSON, SCENARIOS, TOKENS, QUIZ, COT_ITEMS, CHECKINS} = window.F12_CONTENT;
 const G = window.F12_GROWTH;
 const AU = window.F12_AUDIO;
 // Feedback goes to the project's GitHub issues (public; needs a free account). No personal details are sent.
@@ -41,6 +41,13 @@ const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
 const freshStats=()=>({feeds:0,wet:0,dirty:0,sleep:0,right:0,cues:0,tummy:0,baths:0,helps:0,cry:0,joy:0});
 function freshBaby(){return {hunger:45,sleepy:15,diaper:null,dAge:0,gas:0,sinceFeed:150,hyg:45,asleep:false,sleepLeft:0,awake:0,purple:0,sincePlay:30,over:0,busy:null,glow:0,joyCd:0};}
 function fresh(){return {v:2,g:G.newBaby(),week:1,min:0,speed:1,paused:false,meters:false,b:freshBaby(),p:{energy:85,resting:false,helpsToday:0},helper:0,ws:freshStats(),total:freshStats(),cards:[],flags:{},started:false,dayOver:false,inSummary:false,finished:false,bestToday:null};}
+/* Region wording: {tokens} in content and UK/US spelling of nappies. Never touches game logic. */
+function tx(str){
+ const us=S.region==='us';
+ let o=String(str).replace(/\{(\w+)\}/g,(m,k)=>TOKENS[k]?TOKENS[k][us?1:0]:m);
+ if(us) o=o.replace(/\bnappies\b/g,'diapers').replace(/\bNappies\b/g,'Diapers').replace(/\bnappy\b/g,'diaper').replace(/\bNappy\b/g,'Diaper');
+ return o;
+}
 let S = fresh();
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{const r=localStorage.getItem(SAVE_KEY); if(!r) return null; const o=JSON.parse(r); return o&&o.v===2&&o.g?o:null;}catch(e){return null;}}
@@ -170,7 +177,7 @@ const EFF={
   const windy=b.gas>0&&b.sinceFeed>=2;
   const over=b.sleepy>=85; putToSleep(); learn('safesleep'); if(over) learn('overtired');
   if(windy){b.sleepLeft=Math.round(b.sleepLeft*0.4); learn('burp');}
-  const wrap=S.week<8?'Swaddled (loose at the hips), on their back, in an empty crib.':'In a sleep sack, on their back, in an empty crib.';
+  learn('swaddle'); const wrap='In a baby sleeping bag, on their back, in an empty crib.';
   return {msg:(over?'Overtired, so it took a while. ':'Drifting off. ')+wrap+(windy?' Trapped wind may wake them early. Burp after feeds.':''),dur:over?20:8};
  },
  soothe(t){const b=S.b;
@@ -323,6 +330,7 @@ function openHealth(){
 /* ============ Toasts ============ */
 let tq=[],tShowing=null,tTimer=null;
 function toast(html,kind,front){
+ html=tx(html);
  const item={html,kind:kind||'info'};
  if(front){tq=tq.filter(x=>x.kind==='card'); tq.unshift(item); showNext(true);}
  else{tq.push(item); if(tq.length>4) tq.shift(); if(!tShowing) showNext();}
@@ -514,7 +522,7 @@ function render(){
   let txt=c[L]||c.late||c.mid||c.early;
   const sec=needs().find(n=>n.k!==t.k&&n.v>=50);
   if(sec){const sc=CUES[sec.k], sl=level(sec.v); const st=sc[sl]||sc.mid||sc.early; if(st) txt+=' Also: '+st.charAt(0).toLowerCase()+st.slice(1);}
-  $('cueText').textContent=txt;
+  $('cueText').textContent=tx(txt);
   const names={early:'Early cue',mid:'Getting louder',late:'Crying'};
   lvl.className='lvl '+L; lvl.textContent=t.k==='bored'?'Alert':names[L];
  }
@@ -551,6 +559,7 @@ function popFx(emoji,dx,reset){
 let modalOpen=false;
 function modal(html,buttons){
  modalOpen=true;
+ html=tx(html); buttons=buttons.map(b=>Object.assign({},b,{label:tx(b.label)}));
  const sh=$('sheet');
  sh.innerHTML=html+'<div class="btns">'+buttons.map((b,i)=>'<button class="btn'+(b.primary?' primary':'')+'" data-i="'+i+'">'+b.label+'</button>').join('')+'</div>';
  sh.querySelectorAll('.btns .btn').forEach(el=>el.onclick=()=>{const b=buttons[+el.dataset.i]; if(!b.keep) closeModal(); b.fn&&b.fn();});
@@ -569,13 +578,15 @@ function startScreen(){
   '<li><b>Look after yourself too.</b></li></ul>'+
   lookPicker()+
   '<label class="toggle"><span>Easy mode: meters & hints</span><input type="checkbox" id="optMeters"'+(S.meters?' checked':'')+'></label>'+
+  '<label class="toggle"><span>Wording and helplines</span><select id="optRegion"><option value="uk"'+(S.region!=='us'?' selected':'')+'>UK (NHS)</option><option value="us"'+(S.region==='us'?' selected':'')+'>US</option></select></label>'+
   '<label class="toggle"><span>Sound</span><input type="checkbox" id="optSound"'+(AU.on?' checked':'')+'></label>'+
-  '<p class="muted" style="font-size:12.5px">A day takes about 5 minutes. Educational only, not medical advice.</p>';
+  '<p class="muted" style="font-size:12.5px">A day takes about 5 minutes. A prototype based on public NHS and AAP guidance. Educational only, not medical advice. Content is pending clinical review.</p>';
  const btns=[];
- if(saved&&saved.started&&!saved.finished) btns.push({label:'Continue — Week '+saved.week,primary:true,fn:()=>{const mm=readMeters(); readSound(); S=saved; S.meters=mm; S.paused=false; S.dayOver=false; S.inSummary=false; if(S.min>=1440){S.dayOver=true; endDay();} render();}});
- btns.push({label:saved&&saved.started&&!saved.finished?'Start over':'Start week 1',primary:!(saved&&saved.started&&!saved.finished),fn:()=>{const mm=readMeters(); readSound(); S=fresh(); S.meters=mm; S.started=true; weekIntro();}});
+ if(saved&&saved.started&&!saved.finished) btns.push({label:'Continue — Week '+saved.week,primary:true,fn:()=>{const mm=readMeters(), rr=readRegion(); readSound(); S=saved; S.meters=mm; S.region=rr; S.paused=false; S.dayOver=false; S.inSummary=false; if(S.min>=1440){S.dayOver=true; endDay();} render();}});
+ btns.push({label:saved&&saved.started&&!saved.finished?'Start over':'Start week 1',primary:!(saved&&saved.started&&!saved.finished),fn:()=>{const mm=readMeters(), rr=readRegion(); readSound(); S=fresh(); S.meters=mm; S.region=rr; S.started=true; weekIntro();}});
  modal(html,btns); wireLook();
 }
+function readRegion(){const el=document.getElementById('optRegion'); return el?el.value:(S.region||'uk');}
 function readMeters(){const el=document.getElementById('optMeters'); return el?el.checked:S.meters;}
 function readSound(){const el=document.getElementById('optSound'); if(el) AU.set({on:el.checked});}
 function openFeedback(){window.open(FEEDBACK_URL,'_blank','noopener');}
@@ -624,7 +635,7 @@ function openCheat(){
 }
 function downloadCheat(){
  const lines=['First 12 Weeks: newborn cheat sheet','Public guidance, summarised. Not medical advice. If you’re worried about your baby, contact your doctor or midwife.',''];
- unlocked().forEach(c=>lines.push('- '+c.t,'  '+c.b,'  Source: '+c.s,''));
+ unlocked().forEach(c=>lines.push('- '+tx(c.t),'  '+tx(c.b),'  Source: '+c.s,''));
  try{
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain'}));
   a.download='first-12-weeks-cheat-sheet.txt'; document.body.appendChild(a); a.click(); a.remove();
@@ -635,7 +646,55 @@ function downloadCheat(){
 function weekIntro(){
  const w=WEEKS[S.week];
  const html='<div class="kicker">Week '+S.week+' of 12</div><h2>'+w.t+'</h2><h3>This week</h3><ul>'+w.n.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
- modal(html,[{label:'Start the day (7:00)',primary:true,fn:()=>{w.c.forEach(learn); render(); save();}}]);
+ const go=()=>{w.c.forEach(learn); render(); save();};
+ const btns=[{label:'Start the day (7:00)',primary:true,fn:go}];
+ if(S.week===1&&!S.flags.crib) btns.unshift({label:'First, set up the crib (1 minute)',keep:true,fn:()=>cribSetup(go)});
+ modal(html,btns);
+}
+
+/* ============ v2: crib set-up, quick check, parent check-ins (no scoring, never changes the simulation) ============ */
+function backToSummary(){S.inSummary=false; endDayReshow();}
+
+function cribSetup(done){
+ const html='<div class="kicker">Set up the crib</div><h2>What belongs in a safe sleep space?</h2>'+
+  '<p>Everything starts in the crib. Untick what should come out. Nothing is scored.</p>'+
+  COT_ITEMS.map(it=>'<label class="toggle"><span>'+it.t+'</span><input type="checkbox" data-id="'+it.id+'" checked></label>').join('');
+ modal(html,[{label:'Check my crib',primary:true,keep:true,fn:()=>{
+  const boxes=[...document.querySelectorAll('#sheet input[data-id]')];
+  const wrong=COT_ITEMS.filter(it=>{const b=boxes.find(x=>x.dataset.id===it.id); return b&&b.checked!==it.keep;});
+  S.flags.crib=true; learn('safesleep'); learn('sleepspace'); save();
+  const h='<div class="kicker">'+(wrong.length?'Almost there':'A safe, clear sleep space')+'</div><h2>Your crib</h2>'+
+   (wrong.length?'<ul>'+wrong.map(it=>'<li><b>'+it.t+'</b>: '+(it.keep?'keep it in. ':'take it out. ')+it.why+'</li>').join('')+'</ul>':'<p>Firm flat mattress, a sleeping bag, and nothing else. Baby goes on their back, in your room, for the first 6 months.</p>')+
+   '<p class="muted" style="font-size:12.5px">Source: NHS; Scottish Government safer sleep guide.</p>';
+  modal(h,[{label:'Start the day (7:00)',primary:true,fn:done}]);
+ }}]);
+}
+
+function quickCheck(){
+ S.quiz=S.quiz||{};
+ const got=CARDS.filter(c=>S.cards.includes(c.id)&&QUIZ[c.id]);
+ const list=got.filter(c=>S.quiz[c.id]!==1).concat(got.filter(c=>S.quiz[c.id]===1)).slice(0,3).map(c=>c.id);
+ if(!list.length){modal('<div class="kicker">Quick check</div><h2>Nothing to check yet</h2><p>Keep caring for baby to unlock a few learning cards first.</p>',[{label:'Back to summary',primary:true,fn:backToSummary}]); return;}
+ askQ(list,0);
+}
+function askQ(list,i){
+ const id=list[i], q=QUIZ[id];
+ const html='<div class="kicker">Quick check · '+(i+1)+' of '+list.length+'</div><h2>'+q.q+'</h2><p class="muted" style="font-size:12.5px">Not a test. It just helps the guidance stick.</p>';
+ modal(html,q.o.map((t,j)=>({label:t,keep:true,fn:()=>{
+  const ok=j===q.a; S.quiz[id]=ok?1:0; save();
+  const h='<div class="kicker">'+(ok?'Right':'Not quite')+'</div><h2>'+q.q+'</h2><p><b>Answer:</b> '+q.o[q.a]+'</p><p>'+q.fb+'</p>';
+  const last=i===list.length-1;
+  modal(h,[{label:last?'Back to summary':'Next question',primary:true,keep:!last,fn:last?backToSummary:()=>askQ(list,i+1)}]);
+ }})));
+}
+
+function checkIn(next){
+ const html='<div class="kicker">Week '+S.week+' check-in</div><h2>'+CHECKINS.t+'</h2><p>'+CHECKINS.q+'</p>';
+ const fin=()=>{S.flags['ci'+S.week]=true; save(); next();};
+ modal(html,CHECKINS.o.map(o=>({label:o.t,keep:true,fn:()=>{
+  learn('pnd');
+  modal('<div class="kicker">Thank you</div><h2>'+CHECKINS.t+'</h2><p>'+o.fb+'</p><p class="muted" style="font-size:12.5px">Source: NHS; NCT.</p>',[{label:'On to week '+(S.week+1),primary:true,fn:fin}]);
+ }})).concat([{label:'Skip',fn:fin}]));
 }
 
 function pct(a,b){return b?Math.round(a/b*100)+'%':'—';}
@@ -657,7 +716,9 @@ function endDay(){
  if(S.week===12){
   modal(html,[{label:'See your 12 weeks',primary:true,fn:finale}]);
  }else{
-  modal(html,[{label:'On to week '+(S.week+1),primary:true,fn:nextWeek},{label:'Open learning journal',keep:true,fn:()=>{openJournal(); }}]);
+  modal(html,[{label:'On to week '+(S.week+1),primary:true,fn:()=>{ if([2,6,10].includes(S.week)&&!S.flags['ci'+S.week]) checkIn(nextWeek); else nextWeek(); }},
+   {label:'Quick check (3 questions)',keep:true,fn:quickCheck},
+   {label:'Open learning journal',keep:true,fn:()=>{openJournal(); }}]);
  }
 }
 function nextWeek(){
@@ -675,7 +736,7 @@ function finale(){
   '<div class="stat"><span>Cue reading overall</span><span class="v">'+pct(T.right,T.cues)+'</span></div>'+
   '<div class="stat"><span>Learning cards</span><span class="v">'+S.cards.length+' / '+CARDS.length+'</span></div>'+
   '<h3>Before the real thing</h3><ul><li>Set up a safe sleep space: firm flat mattress, nothing else in the crib.</li><li>Agree how you’ll share nights, and who your “help” people are.</li><li>Save your doctor’s and health visitor’s numbers. Know the fever rule.</li><li>Consider an antenatal or newborn-care class.</li></ul>';
- modal(html,[{label:'Open learning journal',keep:true,fn:openJournal},{label:'Send feedback',keep:true,fn:openFeedback},{label:'Play again',primary:true,fn:()=>{const mm=S.meters; S=fresh(); S.meters=mm; S.started=true; weekIntro();}}]);
+ modal(html,[{label:'Open learning journal',keep:true,fn:openJournal},{label:'Send feedback',keep:true,fn:openFeedback},{label:'Play again',primary:true,fn:()=>{const mm=S.meters, rr=S.region; S=fresh(); S.meters=mm; S.region=rr; S.started=true; weekIntro();}}]);
 }
 
 function openJournal(){
@@ -693,6 +754,7 @@ function endDayReshow(){Object.keys(S.ws).forEach(k=>S.total[k]-=S.ws[k]); if(S.
 function openMenu(){
  const html='<div class="kicker">Settings</div><h2>Options</h2>'+
   '<label class="toggle"><span>Easy mode: need meters & hints</span><input type="checkbox" id="mMeters"'+(S.meters?' checked':'')+'></label>'+
+  '<label class="toggle"><span>Wording and helplines</span><select id="mRegion"><option value="uk"'+(S.region!=='us'?' selected':'')+'>UK (NHS)</option><option value="us"'+(S.region==='us'?' selected':'')+'>US</option></select></label>'+
   '<label class="toggle"><span>Sound</span><input type="checkbox" id="mSound"'+(AU.on?' checked':'')+'></label>'+
   '<label class="toggle"><span>Baby crying sounds</span><input type="checkbox" id="mCry"'+(AU.cryOn?' checked':'')+'></label>'+
   lookPicker()+
@@ -700,6 +762,7 @@ function openMenu(){
   '<h3>Testing</h3><p class="muted" style="font-size:13px">Jump ahead to try later weeks.</p>';
  const apply=()=>{
   const el=$('mMeters'); if(el) S.meters=el.checked;
+  const rg=$('mRegion'); if(rg) S.region=rg.value;
   const so=$('mSound'), cr=$('mCry'); if(so&&cr) AU.set({on:so.checked,cry:cr.checked});
   render(); save();
  };
@@ -715,14 +778,16 @@ function openMenu(){
 }
 function openAbout(){
  const html='<div class="kicker">About</div><h2>First 12 Weeks</h2>'+
-  '<p>An open-source, no-fail learning game for expecting parents. Prototype v0.1.</p>'+
+  '<p>An open-source, no-fail learning game for expecting parents. Prototype v0.2.</p>'+
   '<h3>Design principles</h3><ul><li>Teach cue-reading, not button-mashing.</li><li>No failure. Wrong guesses explain the cue.</li><li>Honest about tiredness and crying, never punishing.</li><li>Parent wellbeing is part of the loop.</li></ul>'+
   '<h3>Content sources</h3><ul>'+
   '<li><a href="https://www.healthychildren.org" target="_blank" rel="noopener">American Academy of Pediatrics — HealthyChildren.org</a></li>'+
   '<li><a href="https://www.nhs.uk/conditions/baby/" target="_blank" rel="noopener">NHS — Baby</a></li>'+
   '<li><a href="https://www.cdc.gov/ncbddd/actearly/milestones/" target="_blank" rel="noopener">CDC — Developmental milestones</a></li>'+
   '<li><a href="https://dontshake.org" target="_blank" rel="noopener">National Center on Shaken Baby Syndrome</a></li>'+
-  '<li><a href="https://www.thensf.org" target="_blank" rel="noopener">National Sleep Foundation</a></li></ul>'+
+  '<li><a href="https://www.thensf.org" target="_blank" rel="noopener">National Sleep Foundation</a></li>'+
+  '<li><a href="https://www.gov.scot/publications/safer-sleep-babies-guide-professionals-2/" target="_blank" rel="noopener">Scottish Government — Safer sleep for babies</a></li>'+
+  '<li><a href="https://www.nhs.uk/baby/caring-for-a-newborn/reduce-the-risk-of-sudden-infant-death-syndrome/" target="_blank" rel="noopener">NHS — Reduce the risk of SIDS</a></li></ul>'+
   '<h3>Sound credits</h3><p style="font-size:13.5px">Baby cries: <a href="https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg" target="_blank" rel="noopener">“Crying newborn baby”</a> by the_yura (CC0) and <a href="https://commons.wikimedia.org/wiki/File:Baby_long_wanting_cry.ogg" target="_blank" rel="noopener">“Baby long wanting cry”</a> by natalie (public domain), via Wikimedia Commons.</p>'+
   '<p class="muted" style="font-size:12.5px">Educational only, not medical advice. Content pending clinical review. Follow your midwife, doctor or health visitor.</p>'+
   '<p><a href="'+FEEDBACK_URL+'" target="_blank" rel="noopener">Send feedback on GitHub</a> <span class="muted" style="font-size:12.5px">(public; please leave out personal details)</span></p>';
@@ -777,5 +842,5 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 }
 render();
 startScreen();
-window.__F12={get S(){return S;},stepMinute,act,needs,top,render,setLook,get look(){return look;}};
+window.__F12={get S(){return S;},stepMinute,act,needs,top,render,setLook,get look(){return look;},tx,endDay,nextWeek,quickCheck,cribSetup,checkIn,backToSummary};
 })();

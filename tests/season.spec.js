@@ -44,6 +44,8 @@ test('a full seeded season stays within balance targets', async ({ page }) => {
     expect(stats.min, 'day should end').toBeGreaterThanOrEqual(1440);
     await expect(page.locator('#sheet .kicker')).toHaveText(`Week ${w} complete`);
     await page.locator('#sheet .btn.primary').click();
+    // Weeks 2, 6 and 10 end with an optional parent check-in; skip it.
+    if ([2, 6, 10].includes(w)) await page.getByRole('button', { name: 'Skip' }).click();
     if (w < 12) await page.getByRole('button', { name: /Start the day/ }).click();
   }
   await expect(page.locator('#sheet .kicker')).toHaveText('Twelve weeks');

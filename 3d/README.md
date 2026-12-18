@@ -1,0 +1,13 @@
+# First 12 Weeks 3D (prototype)
+
+A first-person version of the same learning loop: clear the crib, pick baby up, carry to the changing mat, change in four steps, carry back, put down on their back. Tickle and play. No fail state; rough handling gets a coaching line.
+
+It shares `../src/content.js` (cards, sources, UK/US tokens) and `../assets/baby/` (illustrated baby, seen from above) with the 2D game, so source lines and wording stay in one place.
+
+```
+cd 3d && npm install && npm run build   # writes dist/index.html (single file, about 1.2 MB)
+npm run test                            # headless Chromium smoke test (needs a Chromium; set CHROME_PATH if needed)
+```
+Controls: WASD and mouse (click to lock the pointer), or the on-screen stick and drag-to-look on phones. E or the button to act, T to play. Comfort options: head bob off by default, snap turn.
+
+Handling lines marked "to be confirmed before release" still need a public source (see REVIEW.md).
