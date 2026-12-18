@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /* First 12 Weeks 3D — one loop: clear the cot, pick up, carry, change, put down.
  * Separate from the 2D game. No fail state: rough handling gets a coaching line, never a penalty.
@@ -115,6 +117,39 @@ hazard('pillow', box(0.34, 0.1, 0.24, 0xf7efe3), -0.35, 0.6, -0.05);
 hazard('toy', new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), mat(0xc96f4a)), 0.42, 0.62, 0.12);
 hazard('bumper', box(0.5, 0.2, 0.06, 0xe9b9a3), 0.05, 0.62, -0.28);
 
+
+/* ---------- generated 3D models (Higgsfield Rodin, optimised, see models/README.md) ---------- */
+const gltf = new GLTFLoader(); gltf.setMeshoptDecoder(MeshoptDecoder);
+function loadModel(name) {
+  return new Promise(res => {
+    const b64 = (window.__MODELS || {})[name]; if (!b64) return res(null);
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    gltf.parse(bin.buffer, '', g => res(g.scene), () => res(null));
+  });
+}
+/* Scale to s, stand on y=0, centre on x/z. Returns a wrapper group. */
+function fit(model, s, sy = 1) {
+  const b = new THREE.Box3().setFromObject(model), c = b.getCenter(new THREE.Vector3());
+  model.position.set(-c.x, -b.min.y, -c.z);
+  const w = new THREE.Group(); w.add(model); w.scale.set(s, s * sy, s);
+  w.traverse(o => { if (o.isMesh && o.material) { o.material.roughness = 0.9; o.material.metalness = 0; } });
+  return w;
+}
+const flat = o => o.traverse(m => { if (m.isMesh) m.material.envMapIntensity = 0; });
+let lampShadeMats = [];
+const hide = list => list.forEach(m => { m.visible = false; });
+const ghost = m => { m.material.colorWrite = false; m.material.depthWrite = false; }; // stays as the pick target
+(async () => {
+  const [cribG, tableG, chairG, lampG, pillowG, bumperG] = await Promise.all(['crib', 'table', 'chair', 'lamp', 'pillow', 'bumper'].map(loadModel));
+  if (cribG) { const w = fit(cribG, 0.816); crib.add(w); crib.children.forEach(m => { if (m !== mattress && m !== w && !hazards.includes(m)) m.visible = false; }); ghost(mattress); mattress.visible = true; }
+  if (tableG) { const w = fit(tableG, 0.625); table.add(w); table.children.forEach(m => { if (m !== changeMat && m !== w) m.visible = false; }); ghost(changeMat); }
+  if (chairG) { const w = fit(chairG, 0.5); w.position.set(-0.4, 0, 1.55); w.rotation.y = Math.PI; scene.add(w); sofa.visible = false; }
+  if (lampG) { const w = fit(lampG, 0.15); w.position.set(-2.2, TABLE.top, -1.55); scene.add(w); lamp.visible = false; lampShadeMats = []; w.traverse(m => { if (m.isMesh) lampShadeMats.push(m.material); }); lampLight.position.set(-2.1, TABLE.top + 0.3, -1.4); }
+  const prox = n => hazards.find(h => h.userData.name === n);
+  if (pillowG) { const w = fit(pillowG, 0.2, 0.45); prox('pillow').add(w); w.position.y = -0.05; ghost(prox('pillow')); }
+  if (bumperG) { bumperG.traverse(m => { if (m.isMesh) m.material = mat(0xcfd8c4); }); const w = fit(bumperG, 0.28); prox('bumper').add(w); w.position.y = -0.1; ghost(prox('bumper')); }
+})();
+
 /* ---------- baby ---------- */
 const baby = new THREE.Group(); scene.add(baby);
 const bodyM = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.26, 6, 12), mat(0xbcd3e8)); bodyM.rotation.z = Math.PI / 2; bodyM.position.set(0.14, 0, 0); baby.add(bodyM);
@@ -153,7 +188,7 @@ function setMood(m) {
 function placeBaby(loc) {
   B.loc = loc; B.handsFull = loc === 'arms';
   if (loc === 'crib') { baby.position.set(CRIB.x - 0.05, 0.6, CRIB.z - 0.06); baby.rotation.set(0, Math.PI / 2 * 0.0, 0); baby.rotation.y = 0; }
-  if (loc === 'mat') { baby.position.set(TABLE.x, TABLE.top + 0.1, TABLE.z); baby.rotation.set(0, 0, 0); }
+  if (loc === 'mat') { baby.position.set(TABLE.x, TABLE.top + 0.04, TABLE.z + 0.04); baby.rotation.set(0, 0, 0); }
 }
 placeBaby('crib'); setMood('fuss');
 
@@ -367,7 +402,9 @@ function frame(now) {
   const work = armT.t > 0 ? Math.sin(time * 22) * 0.02 : 0;
   poseArm(armL, P.l, 9, dt); poseArm(armR, [[P.r[0][0], P.r[0][1] + work, P.r[0][2] + work], P.r[1]], 9, dt);
   mob.rotation.y += dt * 0.4;
-  // night lamp / sky mood
+  // night lamp: a soft glow, brighter once baby is asleep
+  { const target = B.mood === 'sleep' ? 1.3 : 0.45; lampLight.intensity += (target - lampLight.intensity) * Math.min(1, dt * 2);
+    lampShadeMats.forEach(m => { if (m.emissive) { m.emissive.set(0xffc77a); m.emissiveIntensity = lampLight.intensity * 0.25; } }); }
   updatePrompt();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

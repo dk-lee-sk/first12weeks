@@ -11,3 +11,6 @@ npm run test                            # headless Chromium smoke test (needs a 
 Controls: WASD and mouse (click to lock the pointer), or the on-screen stick and drag-to-look on phones. E or the button to act, T to play. Comfort options: head bob off by default, snap turn.
 
 Handling lines marked "to be confirmed before release" still need a public source (see REVIEW.md).
+
+## v0.2 art upgrade
+The room now uses generated 3D models (crib, changing table, armchair, lamp, pillow, bumper) from `models/`, loaded with GLTFLoader and meshopt. The baby stays the illustrated sprite. A soft lamp glows brighter once baby is asleep. See `models/README.md`.

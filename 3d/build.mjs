@@ -6,9 +6,11 @@ const esc = t => t.replace(/<\/script/gi, '<\\/script');
 // Shared with the 2D game: content (cards, sources, wording tokens) and the illustrated baby sheets.
 const content = readFileSync('../src/content.js', 'utf8');
 const imgs = Object.fromEntries(['light', 'tan', 'brown', 'deep'].map(k => [k, 'data:image/webp;base64,' + readFileSync(`../assets/baby/${k}-some.webp`).toString('base64')]));
+const models = Object.fromEntries(['crib','table','chair','lamp','pillow','bumper'].map(k => [k, readFileSync(`models/${k}.glb`).toString('base64')]));
 const html = readFileSync('src/template.html', 'utf8')
   .replace('/*CONTENT*/', () => esc(content))
   .replace('/*BABYIMGS*/', () => 'window.__BABY_IMGS=' + JSON.stringify(imgs) + ';')
+  .replace('/*MODELS*/', () => 'window.__MODELS=' + JSON.stringify(models) + ';')
   .replace('/*BUNDLE*/', () => esc(r.outputFiles[0].text));
 writeFileSync('dist/index.html', html);
 console.log('dist/index.html', (html.length / 1024).toFixed(0) + ' kB');
