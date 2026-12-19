@@ -13,5 +13,5 @@ Controls: WASD and mouse (click to lock the pointer), or the on-screen stick and
 Handling lines marked "to be confirmed before release" still need a public source (see REVIEW.md).
 
 ## v0.2 art upgrade
-The room now uses generated 3D models (crib, changing table, armchair, lamp, pillow, bumper) from `models/`, loaded with GLTFLoader and meshopt. The baby stays the illustrated sprite. A soft lamp glows brighter once baby is asleep. See `models/README.md`.
+The room now uses generated 3D models (crib, changing table, armchair, lamp, pillow, bumper) from `models/`, loaded with GLTFLoader and meshopt. The baby is a generated 3D model (lying on its back; eyelids and mouth overlays show sleep and crying; skin tone recoloured from the texture). The illustrated sprite from the 2D game is kept only as a fallback. A soft lamp glows brighter once baby is asleep. See `models/README.md`.
 Wall, floor and rug textures come from `textures/` (generated with Higgsfield, 512 px WebP, inlined by `build.mjs`). On phones the options panel collapses behind an "Options" button.

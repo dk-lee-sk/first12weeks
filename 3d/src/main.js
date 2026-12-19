@@ -156,7 +156,8 @@ let lampShadeMats = [];
 const hide = list => list.forEach(m => { m.visible = false; });
 const ghost = m => { m.material.colorWrite = false; m.material.depthWrite = false; }; // stays as the pick target
 (async () => {
-  const [cribG, tableG, chairG, lampG, pillowG, bumperG] = await Promise.all(['crib', 'table', 'chair', 'lamp', 'pillow', 'bumper'].map(loadModel));
+  const [cribG, tableG, chairG, lampG, pillowG, bumperG, babyG] = await Promise.all(['crib', 'table', 'chair', 'lamp', 'pillow', 'bumper', 'baby'].map(loadModel));
+  if (babyG) setupBaby3D(babyG);
   if (cribG) { const w = fit(cribG, 0.816); crib.add(w); crib.children.forEach(m => { if (m !== mattress && m !== w && !hazards.includes(m)) m.visible = false; }); ghost(mattress); mattress.visible = true; }
   if (tableG) { const w = fit(tableG, 0.625); table.add(w); table.children.forEach(m => { if (m !== changeMat && m !== w) m.visible = false; }); ghost(changeMat); }
   if (chairG) { const w = fit(chairG, 0.5); w.position.set(-0.4, 0, 1.55); w.rotation.y = Math.PI; scene.add(w); sofa.visible = false; }
@@ -165,6 +166,59 @@ const ghost = m => { m.material.colorWrite = false; m.material.depthWrite = fals
   if (pillowG) { const w = fit(pillowG, 0.2, 0.45); prox('pillow').add(w); w.position.y = -0.05; ghost(prox('pillow')); }
   if (bumperG) { bumperG.traverse(m => { if (m.isMesh) m.material = mat(0xcfd8c4); }); const w = fit(bumperG, 0.28); prox('bumper').add(w); w.position.y = -0.1; ghost(prox('bumper')); }
 })();
+
+
+/* ---------- 3D baby (generated model, lying on its back) ---------- */
+const SKIN = { light: [1, 1, 1], tan: [0.9, 0.78, 0.66], brown: [0.64, 0.46, 0.35], deep: [0.44, 0.3, 0.23] };
+const SKINC = { light: 0xf0bfae, tan: 0xd9a888, brown: 0xa87656, deep: 0x72492f };
+let b3 = null, curSkin = 'light';
+function setupBaby3D(model) {
+  // find the face surface (model space, before it is rotated) to hang the eyelids and mouth on
+  model.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster(), faceZ = (x, y) => { rc.set(new THREE.Vector3(x, y, 5), new THREE.Vector3(0, 0, -1)); const h = rc.intersectObject(model, true)[0]; return h ? h.point.z : 0.3; };
+  const eyeY = 0.518, mouthY = 0.383;
+  const eyeZ = [-0.117, 0.117].map(x => faceZ(x, eyeY)), mouthZ = faceZ(0, mouthY);
+  // model faces +z with the head up (+y). Lie it on its back, head towards -x like the old baby.
+  const rot = new THREE.Group(); rot.rotation.order = 'YXZ'; rot.rotation.set(-Math.PI / 2, Math.PI / 2, 0); rot.add(model);
+  const box0 = new THREE.Box3().setFromObject(model), c0 = box0.getCenter(new THREE.Vector3());
+  model.position.sub(c0);                                   // centre the model on the pivot
+  const pivot = new THREE.Group(); pivot.add(rot); pivot.scale.setScalar(0.3);
+  pivot.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(pivot);
+  rot.position.y -= bb.min.y / 0.3 + 0.04 / 0.3;            // back of the baby just under the group origin
+  const lids = [-0.117, 0.117].map((x, k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), new THREE.MeshLambertMaterial({ color: SKINC.light })); m.scale.set(1.15, 0.7, 0.5); m.position.set(x, eyeY, eyeZ[k]); m.visible = false; model.add(m); return m; });
+  const mouth3 = new THREE.Mesh(new THREE.SphereGeometry(0.04, 14, 10), new THREE.MeshBasicMaterial({ color: 0x6b2c2c })); mouth3.scale.set(1.3, 0.9, 0.35); mouth3.position.set(0, mouthY - 0.01, mouthZ); mouth3.visible = false; model.add(mouth3);
+  baby.add(pivot);
+  b3 = { pivot, model, lids, mouth3, tex: null, orig: null };
+  // keep the original texture to recolour from
+  model.traverse(o => { if (o.isMesh && o.material.emissiveMap) b3.tex = o.material; });
+  artM.visible = false;
+  paintBaby3D(curSkin); showMood3D(B.mood);
+}
+function paintBaby3D(skin) {
+  curSkin = skin; if (!b3) return;
+  if (b3.tex && !b3.orig) { const im = b3.tex.emissiveMap && b3.tex.emissiveMap.image; if (im && im.width) b3.orig = im; else { setTimeout(() => paintBaby3D(curSkin), 300); } }
+  const f = SKIN[skin] || SKIN.light;
+  b3.lids.forEach(l => l.material.color.set(SKINC[skin] || SKINC.light));
+  if (b3.tex && b3.orig) {
+    const im = b3.orig, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0);
+    if (skin !== 'light') {
+      const d = cx.getImageData(0, 0, cv.width, cv.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2];
+        if (r > g + 8 && r > b + 12 && r > 140) { p[i] = r * f[0]; p[i + 1] = g * f[1]; p[i + 2] = b * f[2]; } }
+      cx.putImageData(d, 0, 0);
+    }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = b3.tex.emissiveMap.flipY; t.wrapS = b3.tex.emissiveMap.wrapS; t.wrapT = b3.tex.emissiveMap.wrapT;
+    b3.tex.emissiveMap = t; b3.tex.needsUpdate = true;
+  }
+}
+function showMood3D(m) {
+  if (!b3) return;
+  b3.lids.forEach(l => l.visible = m === 'sleep');
+  b3.mouth3.visible = m === 'cry' || m === 'fuss';
+  b3.mouth3.scale.set(m === 'cry' ? 1.5 : 1.0, m === 'cry' ? 1.3 : 0.6, 0.35);
+}
 
 /* ---------- baby ---------- */
 const baby = new THREE.Group(); scene.add(baby);
@@ -184,6 +238,7 @@ const artM = new THREE.Mesh(new THREE.PlaneGeometry(0.385, 0.58), new THREE.Mesh
 artM.rotation.order = 'YXZ'; artM.rotation.set(-Math.PI / 2, Math.PI / 2, 0); artM.position.set(0.0, 0.112, 0); baby.add(artM);
 function showCell(m) { const i = CELL[m] ?? 0; sheetTex.offset.set((i % 4) * 0.25, 1 - 0.5 * (Math.floor(i / 4) + 1)); }
 function loadSkin(skin) {
+  paintBaby3D(skin);
   const img = new Image(); img.onload = () => { sheetTex.image = img; sheetTex.needsUpdate = true; showCell(B.mood); };
   img.src = window.__BABY_IMGS[skin] || window.__BABY_IMGS.light;
 }
@@ -194,7 +249,7 @@ baby.userData = { kind: 'baby' };
 
 const B = { loc: 'crib', mood: 'calm', asleep: false, jolt: 0, step: -1, week: 1, changed: false, wiggle: 0, handsFull: false };
 function setMood(m) {
-  B.mood = m; showCell(m);
+  B.mood = m; showCell(m); showMood3D(m);
   const closed = m === 'sleep';
   eyes.forEach(e => e.scale.set(1, closed ? 0.12 : 1, 1));
   const shapes = { sleep: [0.4, 0.4], calm: [0.4, 0.5], fuss: [0.8, 0.5], cry: [1.5, 1.8], smile: [1.8, 0.5], coo: [0.9, 0.9] };
@@ -411,6 +466,8 @@ function frame(now) {
   const sc = 1 + Math.sin(time * 2.2) * 0.012 + (B.mood === 'cry' ? Math.sin(time * 14) * 0.015 : 0) + (B.mood === 'fuss' ? Math.sin(time * 6) * 0.01 : 0);
   bodyM.scale.set(1, sc, sc);
   if (B.wiggle > 0) { B.wiggle -= dt; hands.forEach((h, i) => { h.position.y = 0.08 + Math.sin(time * 18 + i * 2) * 0.03; }); } else hands.forEach(h => h.position.y = 0.08);
+  if (b3) { const br = 1 + Math.sin(time * (B.mood === 'cry' ? 9 : B.mood === 'sleep' ? 1.6 : 2.4)) * (B.mood === 'cry' ? 0.03 : 0.012); b3.pivot.scale.set(0.3 * br, 0.3 * br, 0.3);
+    if (B.mood === 'cry' || B.mood === 'fuss') b3.pivot.rotation.x = Math.sin(time * 11) * 0.04; else b3.pivot.rotation.x = 0; }
   if (B.mood === 'fuss' && !B.handsFull && B.loc !== 'crib') { baby.rotation.y += Math.sin(time * 8) * 0.0015; }
   // arms
   if (armT.t > 0) armT.t -= dt;
