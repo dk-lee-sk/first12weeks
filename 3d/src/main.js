@@ -61,20 +61,36 @@ const sun = new THREE.DirectionalLight(0xffe9c7, 1.2); sun.position.set(-3, 5, 2
 const lampLight = new THREE.PointLight(0xffd98a, 0, 6); lampLight.position.set(-1.9, 1.3, -1.2); scene.add(lampLight);
 
 const ROOM = { x: 2.6, z: 2.1 };
-add(box(ROOM.x * 2, 0.1, ROOM.z * 2, 0xe3cdb4), 0, -0.05, 0);                 // floor
-add(box(ROOM.x * 2, 2.8, 0.1, 0xf2e4d4), 0, 1.4, -ROOM.z);                    // back wall
-add(box(ROOM.x * 2, 2.8, 0.1, 0xf2e4d4), 0, 1.4, ROOM.z);                     // front wall
-add(box(0.1, 2.8, ROOM.z * 2, 0xeedccb), -ROOM.x, 1.4, 0);                    // left wall
-add(box(0.1, 2.8, ROOM.z * 2, 0xeedccb), ROOM.x, 1.4, 0);                     // right wall
+const floorM = add(box(ROOM.x * 2, 0.1, ROOM.z * 2, 0xe3cdb4), 0, -0.05, 0);   // floor
+const wallMs = [add(box(ROOM.x * 2, 2.8, 0.1, 0xf2e4d4), 0, 1.4, -ROOM.z)];                    // back wall
+wallMs.push(add(box(ROOM.x * 2, 2.8, 0.1, 0xf2e4d4), 0, 1.4, ROOM.z));                     // front wall
+wallMs.push(add(box(0.1, 2.8, ROOM.z * 2, 0xeedccb), -ROOM.x, 1.4, 0));                    // left wall
+wallMs.push(add(box(0.1, 2.8, ROOM.z * 2, 0xeedccb), ROOM.x, 1.4, 0));                     // right wall
 add(box(ROOM.x * 2, 0.1, ROOM.z * 2, 0xfaf3e9), 0, 2.85, 0);                  // ceiling
 const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.02, 24), mat(0xe9c9b6)); add(rug, 0.1, 0.01, 0.3);
+
+/* ---------- generated textures (Higgsfield image model): wall, floor, rug ---------- */
+function applyTex(name, meshes, repX, repY, tint = 0xffffff) {
+  const url = (window.__TEXS || {})[name]; if (!url) return;
+  const img = new Image(); img.onload = () => {
+    meshes.forEach(m => {
+      const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+      const r = typeof repX === 'function' ? repX(m) : [repX, repY]; t.repeat.set(r[0], r[1]); t.needsUpdate = true;
+      (Array.isArray(m.material) ? m.material : [m.material]).forEach(mm => { mm.map = t; mm.color.set(tint); mm.needsUpdate = true; });
+    });
+  }; img.src = url;
+}
+// box faces: only the +y/-y (floor) or the big faces get the pattern; a repeat per mesh keeps scale consistent
+applyTex('floor', [floorM], ROOM.x * 2 / 1.6, ROOM.z * 2 / 1.6);
+applyTex('wall', wallMs, m => [Math.max(m.geometry.parameters.width, m.geometry.parameters.depth) / 1.6, 2.8 / 1.6], 0, 0xdde6d0);
+applyTex('rug', [rug], 1, 1);
 // window
 add(box(1.5, 1.1, 0.04, 0xd2b89c), 0, 1.55, -ROOM.z + 0.06);
 const sky = add(box(1.38, 0.98, 0.04, 0xbfe0f2), 0, 1.55, -ROOM.z + 0.09);
 add(box(0.04, 0.98, 0.05, 0xd2b89c), 0, 1.55, -ROOM.z + 0.1);
 add(box(1.38, 0.04, 0.05, 0xd2b89c), 0, 1.55, -ROOM.z + 0.1);
-add(box(0.5, 1.5, 0.06, 0xe9b9a3), -0.95, 1.5, -ROOM.z + 0.12);
-add(box(0.5, 1.5, 0.06, 0xe9b9a3), 0.95, 1.5, -ROOM.z + 0.12);
+add(box(0.5, 1.5, 0.06, 0xb8c9b5), -0.95, 1.5, -ROOM.z + 0.12);
+add(box(0.5, 1.5, 0.06, 0xb8c9b5), 0.95, 1.5, -ROOM.z + 0.12);
 
 // crib / cot (right-back)
 const CRIB = { x: 1.55, z: -1.25, w: 1.25, d: 0.7 };
@@ -431,6 +447,7 @@ $('optBob').onchange = e => settings.bob = e.target.checked;
 $('optSnap').onchange = e => settings.snap = e.target.checked;
 $('optSkin').onchange = e => loadSkin(e.target.value);
 $('optRegion').onchange = e => { region = e.target.value; renderObj(); };
+$('menuBtn').onclick = e => { e.stopPropagation(); const m = $('menu'); const o = m.classList.toggle('open'); $('menuBtn').setAttribute('aria-expanded', o); };
 loadSkin('light'); showCell('calm');
 $('start').onclick = () => { $('intro').style.display = 'none'; coach('clear'); };
 renderObj(); setPrompt('', null);

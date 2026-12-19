@@ -39,7 +39,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .muted{color:var(--muted);font-size:12.5px}
 .sheet .btn{width:100%;margin-top:12px;background:var(--accent);border-color:var(--accent);color:#fff}
 #end{display:none}
-@media (max-width:640px){#menu{font-size:11px}#coach{bottom:138px}}
+#menuBtn{display:none}
+@media (max-width:640px){#objbox{max-width:56vw;padding:6px 10px}#obj{font-size:12px;line-height:1.4}#menuBtn{display:block;font-weight:700}#menu:not(.open) .row{display:none}#menu{font-size:11px}#coach{bottom:138px}}
 </style>
 </head>
 <body>
@@ -49,6 +50,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 <div id="coach" class="hud" aria-live="polite"></div>
 <div id="prompt" class="hud"></div>
 <div id="menu" class="hud">
+  <button id="menuBtn" type="button" aria-expanded="false">Options</button>
   <div class="row"><span>Baby age</span><button data-week="1" class="on">Wk 1</button><button data-week="6">Wk 6</button><button data-week="10">Wk 10</button></div>
   <div class="row"><label><input type="checkbox" id="optBob"> Head bob</label><label><input type="checkbox" id="optSnap"> Snap turn (Q / arrows)</label></div>
   <div class="row"><label>Baby <select id="optSkin"><option value="light">Light</option><option value="tan">Tan</option><option value="brown">Brown</option><option value="deep">Deep</option></select></label></div>
@@ -70,6 +72,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 <script>/*CONTENT*/</script>
 <script>/*BABYIMGS*/</script>
 <script>/*MODELS*/</script>
+<script>/*TEXS*/</script>
 <script>/*BUNDLE*/</script>
 </body>
 </html>

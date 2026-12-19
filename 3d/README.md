@@ -14,3 +14,4 @@ Handling lines marked "to be confirmed before release" still need a public sourc
 
 ## v0.2 art upgrade
 The room now uses generated 3D models (crib, changing table, armchair, lamp, pillow, bumper) from `models/`, loaded with GLTFLoader and meshopt. The baby stays the illustrated sprite. A soft lamp glows brighter once baby is asleep. See `models/README.md`.
+Wall, floor and rug textures come from `textures/` (generated with Higgsfield, 512 px WebP, inlined by `build.mjs`). On phones the options panel collapses behind an "Options" button.
